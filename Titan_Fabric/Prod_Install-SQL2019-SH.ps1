@@ -203,6 +203,10 @@ New-NetFirewallRule -DisplayName "SQL Database Management" -Direction Inbound �
 New-NetFirewallRule -DisplayName "SQL Service Broker" -Direction Inbound –Protocol TCP –LocalPort 4022 -Action allow
 New-NetFirewallRule -DisplayName "SQL Debugger/RPC" -Direction Inbound –Protocol TCP –LocalPort 135 -Action allow
 
+#Enable SQL AG Ports
+New-NetFirewallRule -DisplayName "SQL AG Endpoint" -Direction Inbound –Protocol TCP –LocalPort 16333 -Action allow
+New-NetFirewallRule -DisplayName "SQL AG Listener" -Direction Inbound –Protocol TCP –LocalPort 5022 -Action allow
+
 #Enable SQL Analysis Ports
 
 New-NetFirewallRule -DisplayName "SQL Analysis Services" -Direction Inbound –Protocol TCP –LocalPort 2383 -Action allow
