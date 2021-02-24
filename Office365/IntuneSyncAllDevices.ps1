@@ -20,9 +20,9 @@ Connect-MSGraph
  
 #### Gets all devices running Windows
 $Devices = Get-IntuneManagedDevice -Filter "contains(operatingsystem,'Windows')"
-#$Devices = $Devices1 | where DeviceName -eq DKSURFACE02 
+$Devices1 = $Devices | where DeviceName -eq DKSURFACEBOOK02 
  
-Foreach ($Device in $Devices)
+Foreach ($Device in $Devices1)
 {
  
 Invoke-IntuneManagedDeviceSyncDevice -managedDeviceId $Device.managedDeviceId
