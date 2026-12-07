@@ -1,0 +1,29 @@
+# Secrets and sign-in material: never commit
+.env
+*.pfx
+*.pem
+*.key
+.azprofiles/
+.connectkit/
+.mcp.json
+
+# Logs and outputs (the NETLOGON test fixture is kept)
+*.log
+!Examples/CrossLanguageKit/fixtures/netlogon.log
+*.jsonl
+plans/
+Reports/
+tests/out/
+tests/deps/
+
+# Local Claude Code settings
+.claude/settings.local.json
+
+# Build and OS junk
+__pycache__/
+*.pyc
+.pytest_cache/
+*.zip
+*.bak
+.DS_Store
+Thumbs.db

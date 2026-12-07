@@ -1,0 +1,32 @@
+<!--
+  Ring 1 test environment: Windows Sandbox (Windows 11 Pro/Enterprise/Education).
+  Everything inside is thrown away when the window closes.
+
+  BEFORE FIRST USE: replace C:\Workshop\DemoLabKit below with the full path of your repo
+  folder (Windows Sandbox needs absolute paths). Test-InSandbox.ps1 does this for you
+  by writing a copy of this file with the right path.
+-->
+<Configuration>
+  <!-- No network: the test must not depend on (or reach) anything outside. -->
+  <Networking>Disable</Networking>
+  <vGPU>Disable</vGPU>
+  <ClipboardRedirection>Disable</ClipboardRedirection>
+  <MappedFolders>
+    <!-- Your code, read-only: the sandbox cannot change your repo. -->
+    <MappedFolder>
+      <HostFolder>C:\Workshop\DemoLabKit</HostFolder>
+      <SandboxFolder>C:\Repo</SandboxFolder>
+      <ReadOnly>true</ReadOnly>
+    </MappedFolder>
+    <!-- Results come back through this one folder only. -->
+    <MappedFolder>
+      <HostFolder>C:\Workshop\DemoLabKit\tests\out</HostFolder>
+      <SandboxFolder>C:\Out</SandboxFolder>
+      <ReadOnly>false</ReadOnly>
+    </MappedFolder>
+  </MappedFolders>
+  <LogonCommand>
+    <!-- Windows PowerShell 5.1 ships in the sandbox; Bypass applies to this one process only. -->
+    <Command>powershell.exe -NoProfile -ExecutionPolicy Bypass -File C:\Repo\tests\Run-InSandbox.ps1</Command>
+  </LogonCommand>
+</Configuration>

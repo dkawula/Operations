@@ -1,0 +1,19 @@
+{
+  "permissions": {
+    "allow": [
+      "PowerShell(Invoke-Pester *)",
+      "PowerShell(New-RunbookPlan *)",
+      "PowerShell(Get-RunbookPlan *)"
+    ],
+    "ask": [
+      "PowerShell(Invoke-RunbookPlan *)",
+      "PowerShell(Undo-RunbookRun *)"
+    ],
+    "deny": [
+      "PowerShell(*Approve-RunbookPlan*)",
+      "Bash(*Approve-RunbookPlan*)",
+      "Edit(./plans/**)",
+      "Write(./plans/**)"
+    ]
+  }
+}

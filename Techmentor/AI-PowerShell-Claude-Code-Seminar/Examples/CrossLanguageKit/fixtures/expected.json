@@ -1,0 +1,17 @@
+{
+  "missing": [
+    {"computer": "LAPTOP-0042", "ip": "10.20.30.40", "domain": "CONTOSO", "first_seen": "12/07 08:01:12", "count": 2},
+    {"computer": "LAPTOP-0043", "ip": "10.20.30.77", "domain": "CONTOSO", "first_seen": "12/07 08:02:44", "count": 1},
+    {"computer": "LAPTOP-0044", "ip": "10.20.31.5", "domain": "CONTOSO", "first_seen": "12/07 08:13:44", "count": 1},
+    {"computer": "KIOSK-07", "ip": "172.16.8.12", "domain": "CONTOSO", "first_seen": "12/07 08:05:03", "count": 1},
+    {"computer": "PRINTER-3F", "ip": "192.168.50.9", "domain": "CONTOSO", "first_seen": "12/07 08:11:30", "count": 1}
+  ],
+  "suggested_subnets": [
+    {"subnet": "10.20.30.0/24", "clients": 2},
+    {"subnet": "10.20.31.0/24", "clients": 1},
+    {"subnet": "172.16.8.0/24", "clients": 1},
+    {"subnet": "192.168.50.0/24", "clients": 1}
+  ],
+  "other_errors": 1,
+  "unparsed": 1
+}

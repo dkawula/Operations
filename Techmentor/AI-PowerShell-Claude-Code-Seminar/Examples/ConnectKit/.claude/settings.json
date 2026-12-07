@@ -1,0 +1,33 @@
+{
+  "permissions": {
+    "allow": [
+      "PowerShell(Invoke-Pester *)",
+      "PowerShell(Get-AzContextSummary*)",
+      "PowerShell(Test-MfaToken*)",
+      "mcp__microsoft-learn"
+    ],
+    "ask": [
+      "mcp__azure",
+      "PowerShell(Invoke-LabApi *)",
+      "PowerShell(Connect-GraphScoped *)"
+    ],
+    "deny": [
+      "PowerShell(*get-access-token*)",
+      "Bash(*get-access-token*)",
+      "PowerShell(*az login*)",
+      "Bash(*az login*)",
+      "PowerShell(*ConvertFrom-JwtPayload*)",
+      "Read(~/.azure/**)",
+      "Read(~/.azprofiles/**)",
+      "Read(./.env)",
+      "Read(./**/*.pfx)",
+      "PowerShell(*az group delete*)",
+      "Bash(*az group delete*)",
+      "PowerShell(*az resource delete*)",
+      "Bash(*az resource delete*)",
+      "PowerShell(*az lock delete*)",
+      "Bash(*az lock delete*)",
+      "PowerShell(*Remove-AzResourceGroup*)"
+    ]
+  }
+}
