@@ -1,0 +1,34 @@
+{
+  "permissions": {
+    "allow": [
+      "PowerShell(Invoke-Pester *)",
+      "PowerShell(Get-AzLabStatus *)",
+      "PowerShell(Get-AzLabContext*)"
+    ],
+    "ask": [
+      "PowerShell(New-AzLab *)",
+      "PowerShell(Invoke-AzLabGuestScript *)",
+      "PowerShell(*az * create*)",
+      "Bash(*az * create*)",
+      "mcp__azure"
+    ],
+    "deny": [
+      "PowerShell(*Remove-AzLab*)",
+      "Bash(*Remove-AzLab*)",
+      "PowerShell(*az group delete*)",
+      "Bash(*az group delete*)",
+      "PowerShell(*az resource delete*)",
+      "Bash(*az resource delete*)",
+      "PowerShell(*az lock delete*)",
+      "Bash(*az lock delete*)",
+      "PowerShell(*az network vnet peering*)",
+      "Bash(*az network vnet peering*)",
+      "PowerShell(*Remove-AzResourceGroup*)",
+      "PowerShell(*Remove-AzResource *)",
+      "PowerShell(*az login*)",
+      "Bash(*az login*)",
+      "Read(~/.azure/**)",
+      "Read(~/.azprofiles/**)"
+    ]
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          { "type": "command", "command": "pwsh -NoProfile -File .claude/hooks/Test-PSParse.ps1" }
+        ]
+      }
+    ]
+  },
+  "permissions": {
+    "deny": [
+      "Bash(git push --force*)",
+      "PowerShell(git push --force*)",
+      "PowerShell(Remove-Item * C:\\*)",
+      "Read(./**/*.pfx)",
+      "Read(./**/.env)"
+    ]
+  }
+}

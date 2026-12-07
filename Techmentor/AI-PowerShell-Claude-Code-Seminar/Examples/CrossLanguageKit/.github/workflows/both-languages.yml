@@ -1,0 +1,21 @@
+# One golden file, two languages, two operating systems. If either parser drifts, CI goes red.
+name: cross-language
+on: [push, pull_request]
+jobs:
+  test:
+    strategy:
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: PowerShell (Pester)
+        shell: pwsh
+        run: |
+          Install-Module Pester -RequiredVersion 5.6.1 -Force -Scope CurrentUser -SkipPublisherCheck
+          Invoke-Pester ./tests/NetlogonParser.Tests.ps1 -CI
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Python (unittest)
+        run: python -m unittest discover -s tests -p "test_*.py" -v
