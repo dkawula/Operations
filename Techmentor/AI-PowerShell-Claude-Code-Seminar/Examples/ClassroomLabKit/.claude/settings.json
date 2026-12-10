@@ -1,0 +1,31 @@
+{
+  "permissions": {
+    "allow": [
+      "PowerShell(Invoke-Pester *)",
+      "PowerShell(Get-ClassroomLabStatus *)",
+      "PowerShell(Get-ClassroomLabContext*)"
+    ],
+    "ask": [
+      "PowerShell(New-ClassroomLab *)",
+      "PowerShell(Add-ClassroomLabAccess *)",
+      "PowerShell(*az * create*)",
+      "Bash(*az * create*)",
+      "PowerShell(*az * update*)",
+      "Bash(*az * update*)",
+      "mcp__azure"
+    ],
+    "deny": [
+      "PowerShell(*Remove-ClassroomLab*)",
+      "Bash(*Remove-ClassroomLab*)",
+      "PowerShell(*az * delete*)",
+      "Bash(*az * delete*)",
+      "PowerShell(*az network vnet peering*)",
+      "Bash(*az network vnet peering*)",
+      "PowerShell(*Remove-AzResourceGroup*)",
+      "PowerShell(*Remove-AzResource *)",
+      "PowerShell(*az login*)",
+      "Bash(*az login*)",
+      "Read(~/.azure/**)"
+    ]
+  }
+}

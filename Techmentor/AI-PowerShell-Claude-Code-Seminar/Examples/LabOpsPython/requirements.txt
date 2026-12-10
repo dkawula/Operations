@@ -1,0 +1,5 @@
+# Only needed for the SDK versions (manage_sdk.py and the real kqlhunt back ends).
+# The flip (manage.py) and every test run on plain Python 3.10+ with nothing installed.
+azure-identity>=1.27
+azure-mgmt-compute>=39.0
+azure-monitor-query>=2.0

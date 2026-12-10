@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'">
+<title>Kit Console</title>
+<style>
+  body { font-family: Segoe UI, system-ui, sans-serif; margin: 0; background: #f7f4ee; color: #0f1b2d; }
+  header { background: #0f1b2d; color: #fff; padding: 12px 20px; display: flex; gap: 24px; align-items: center; }
+  header b { color: #f59e0b; }
+  main { display: grid; grid-template-columns: 260px 1fr; gap: 16px; padding: 16px; }
+  .panel { background: #fff; border-radius: 10px; padding: 14px; box-shadow: 0 1px 3px #0002; }
+  button.action { display: block; width: 100%; margin: 6px 0; padding: 10px; border: 0; border-radius: 8px; background: #1e3a5f; color: #fff; text-align: left; cursor: pointer; }
+  button.action.changes { background: #b45309; }
+  button.action.destructive { background: #b91c1c; }
+  label { display: block; margin: 8px 0 2px; font-size: 13px; }
+  input[type=text] { width: 100%; padding: 6px; box-sizing: border-box; }
+  .mode { padding: 8px; border-radius: 8px; margin-bottom: 8px; font-weight: 600; }
+  .mode.safe { background: #fef3c7; } .mode.live { background: #fee2e2; color: #991b1b; }
+  table { border-collapse: collapse; width: 100%; } th, td { text-align: left; padding: 6px 10px; border-bottom: 1px solid #e5e7eb; }
+  th { background: #f1f5f9; } pre { background: #0f1b2d; color: #e2e8f0; padding: 10px; border-radius: 8px; overflow: auto; }
+  .err { color: #b91c1c; font-weight: 600; } .note { color: #b45309; }
+</style>
+</head>
+<body>
+<header><span><b>Kit Console</b></span><span id="kit"></span></header>
+<main>
+  <section class="panel">
+    <div id="mode" class="mode safe">WhatIf mode: nothing will change</div>
+    <label><input type="checkbox" id="apply"> Make real changes</label>
+    <label for="VMName">VM name</label><input type="text" id="VMName" placeholder="LAB-WIN11">
+    <label for="ConfirmName">Type the lab name to confirm a destructive action</label><input type="text" id="ConfirmName">
+    <div id="actions"></div>
+  </section>
+  <section class="panel">
+    <div id="status">Pick an action.</div>
+    <div id="table"></div>
+    <details><summary>Raw JSON and the exact pwsh arguments</summary><pre id="raw"></pre></details>
+  </section>
+</main>
+<script src="renderer.js"></script>
+</body>
+</html>

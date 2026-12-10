@@ -19,7 +19,7 @@
 #>
 [CmdletBinding()]
 param(
-    [ValidateSet('All', 'HealthReportKit', 'RunbookKit', 'ConnectKit', 'IntuneDeviceKit', 'AzLabKit', 'AppRegKit', 'DemoLabKit')]
+    [ValidateSet('All', 'HealthReportKit', 'RunbookKit', 'ConnectKit', 'IntuneDeviceKit', 'AzLabKit', 'AppRegKit', 'DemoLabKit', 'LegalHoldKit')]
     [string]$Kit = 'All'
 )
 $ErrorActionPreference = 'Stop'
@@ -31,7 +31,7 @@ function Show-Step([string]$Title) { Write-Host "`n--- $Title" -ForegroundColor 
 function Show-Kit([string]$Name, [string]$Lab) { Write-Host "`n================ $Name ($Lab) ================" -ForegroundColor Yellow }
 function Sim([string]$Text) { Write-Host "  [SIM] $Text" -ForegroundColor DarkGray }
 function Try-Step([scriptblock]$Block) {
-    try { & $Block } catch { Write-Host "  REFUSED: $($_.Exception.Message)" -ForegroundColor Green }
+    try { & $Block } catch { Write-Host "  REFUSED: $($_.Exception.Message -replace '^REFUSED:\s*', '')" -ForegroundColor Green }
 }
 
 # ---------------------------------------------------------------- stand-ins (the fake world)
@@ -71,10 +71,42 @@ foreach ($w in 'Disable-ADAccount', 'Enable-ADAccount', 'Set-ADComputer', 'Stop-
     'Clear-MgDeviceManagementManagedDevice', 'Lock-MgDeviceManagementManagedDeviceRemote') {
     New-Item -Path "function:global:$w" -Force -Value ([scriptblock]::Create("Write-Host '  WRITE-GOT-THROUGH: $w ran.' -ForegroundColor Red")) | Out-Null
 }
+# Exchange Online and raw Graph, for LegalHoldKit (reads return a fake mailbox; writes are caught)
+function global:Get-Mailbox {
+    param($Identity, $ErrorAction)
+    Sim "Get-Mailbox $Identity"
+    [pscustomobject]@{ UserPrincipalName = $Identity; PrimarySmtpAddress = $Identity; LitigationHoldEnabled = $false; InPlaceHolds = @()
+        ForwardingSmtpAddress = 'smtp:drop@freemail.example'; ForwardingAddress = $null; DeliverToMailboxAndForward = $false }
+}
+function global:Set-Mailbox { Write-Host '  WRITE-GOT-THROUGH: Set-Mailbox ran.' -ForegroundColor Red }
+function global:Get-MailboxPermission { param($Identity) Sim "Get-MailboxPermission $Identity"; [pscustomobject]@{ User = 'LAB\sam'; AccessRights = 'FullAccess'; IsInherited = $false } }
+function global:Get-RecipientPermission { param($Identity) Sim "Get-RecipientPermission $Identity"; @() }
+function global:Invoke-MgGraphRequest {
+    param($Method, $Uri, $Body, $ContentType, $OutputType)
+    $short = $Uri -replace '^https://graph.microsoft.com/v1.0', ''
+    if ($Method -eq 'POST' -and $Uri -notmatch 'auditLog/queries$') { Write-Host "  WRITE-GOT-THROUGH: Graph POST $short" -ForegroundColor Red; return [pscustomobject]@{ id = 'x' } }
+    Sim "Graph $Method $(($short -split '\?')[0])"
+    switch -Regex ($Uri) {
+        'messageRules' { [pscustomobject]@{ value = @([pscustomobject]@{ displayName = '.'; actions = [pscustomobject]@{ forwardTo = @([pscustomobject]@{ emailAddress = [pscustomobject]@{ address = 'drop@freemail.example' } }) } }) } }
+        'signIns' { [pscustomobject]@{ value = @([pscustomobject]@{ status = [pscustomobject]@{ errorCode = 0 }; clientAppUsed = 'IMAP4'; authenticationRequirement = 'singleFactorAuthentication'; location = [pscustomobject]@{ countryOrRegion = 'NL' } }) } }
+        'auditLog/queries$' { [pscustomobject]@{ id = 'q1'; status = 'succeeded' } }
+        '/records' { [pscustomobject]@{ value = @([pscustomobject]@{ operation = 'New-InboxRule'; clientIp = '203.0.113.9' }) } }
+        default { [pscustomobject]@{ value = @() } }
+    }
+}
 function global:Connect-MgGraph { Sim "Connect-MgGraph $($args -join ' ')" }
 function global:Get-MgContext { [pscustomobject]@{ Account = 'you@lab.example'; TenantId = '00000000-0000-0000-0000-000000000000'; Scopes = @('User.Read'); AuthType = 'Delegated' } }
 function global:Get-MgApplication { Sim "Get-MgApplication $($args -join ' ')"; $null }
-function global:Get-MgServicePrincipal { Sim 'Get-MgServicePrincipal (Microsoft Graph)'; [pscustomobject]@{ AppId = '00000003-0000-0000-c000-000000000000'; Id = 'graph-sp'; AppRoles = @(); Oauth2PermissionScopes = @([pscustomobject]@{ Value = 'User.Read'; Id = 'e1fe6dd8-ba31-4d61-89e7-88639da4683d' }) } }
+function global:Get-MgServicePrincipal {
+    Sim 'Get-MgServicePrincipal (Microsoft Graph)'
+    $n = 0
+    $scopes = 'User.Read', 'User.Read.All', 'AuditLog.Read.All', 'DeviceManagementManagedDevices.Read.All', 'eDiscovery.ReadWrite.All',
+        'AuditLogsQuery-Exchange.Read.All', 'MailboxSettings.Read', 'Sites.Selected', 'Mail.Send', 'DeviceManagementManagedDevices.PrivilegedOperations.All' |
+        ForEach-Object { $n++; [pscustomobject]@{ Value = $_; Id = ('00000000-0000-0000-0001-{0:d12}' -f $n) } }
+    $roles = 'User.Read.All', 'DeviceManagementManagedDevices.Read.All', 'Sites.Selected', 'Mail.Send', 'Directory.Read.All' |
+        ForEach-Object { $n++; [pscustomobject]@{ Value = $_; Id = ('00000000-0000-0000-0002-{0:d12}' -f $n) } }
+    [pscustomobject]@{ AppId = '00000003-0000-0000-c000-000000000000'; Id = 'graph-sp'; AppRoles = @($roles); Oauth2PermissionScopes = @($scopes) }
+}
 
 # ---------------------------------------------------------------- the tour
 if ($Kit -in 'All', 'HealthReportKit') {
@@ -164,6 +196,46 @@ if ($Kit -in 'All', 'AppRegKit') {
     $apps = Import-PowerShellDataFile (Join-Path $examples 'AppRegKit/config/apps.psd1')
     Show-Step 'New-AppRegistrationFromConfig -WhatIf (first app)'
     New-AppRegistrationFromConfig -App $apps.Apps[0] -OutputPath (Join-Path $work 'out') -WhatIf | Out-Null
+    Show-Step 'New-AppRegistrationSet -WhatIf: the four seminar apps from Lab 4, with their Azure role'
+    New-AppRegistrationSet -ConfigPath (Join-Path $examples 'AppRegKit/config/seminar-apps.psd1') -OutputPath (Join-Path $work 'out') -WhatIf | Out-Null
+    Show-Step 'Grant-AppAzureRole outside the lab resource group'
+    Try-Step { Grant-AppAzureRole -ClientId '<client ID>' -ResourceGroup 'rg-prod-core' -Role Contributor -WhatIf }
+}
+
+if ($Kit -in 'All', 'LegalHoldKit') {
+    Show-Kit 'LegalHoldKit' 'Capstone A'
+    Import-Module (Join-Path $examples 'LegalHoldKit/LegalHoldKit/LegalHoldKit.psd1') -Force
+    $lhCfg = Join-Path $work 'legalhold.psd1'
+    (Get-Content (Join-Path $examples 'LegalHoldKit/config/LegalHold.Config.psd1') -Raw) `
+        -replace "AuditPollSeconds\s*=\s*\d+", 'AuditPollSeconds = 0' `
+        -replace "LogPath\s*=\s*'[^']*'", "LogPath = '$(Join-Path $work 'lh-logs')'" `
+        -replace "CasePath\s*=\s*'[^']*'", "CasePath = '$(Join-Path $work 'lh-cases')'" | Set-Content $lhCfg
+    # The tour plays the people. If it is run from inside Claude Code, hide the agent markers for the
+    # "person" steps (the kit would otherwise refuse every approval, which is exactly what it should do).
+    $agentVars = @{ CLAUDECODE = $env:CLAUDECODE; CLAUDE_CODE_ENTRYPOINT = $env:CLAUDE_CODE_ENTRYPOINT }
+    $env:CLAUDECODE = $null; $env:CLAUDE_CODE_ENTRYPOINT = $null
+    Show-Step 'New-LegalHoldPlan (read-only plan, written to the case folder)'
+    $planFile = New-LegalHoldPlan -Mailbox 'pat@contoso.example' -CaseName 'CASE-TOUR' -Reason 'Tour' -ConfigPath $lhCfg
+    Show-Step 'Approve-LegalHoldPlan by the person who wrote it'
+    Try-Step { Approve-LegalHoldPlan -PlanPath $planFile.FullName -ConfigPath $lhCfg -Confirm:$false }
+    Show-Step 'Approve-LegalHoldPlan from inside an AI agent'
+    $env:CLAUDECODE = '1'
+    Try-Step { Approve-LegalHoldPlan -PlanPath $planFile.FullName -ConfigPath $lhCfg -Confirm:$false }
+    $env:CLAUDECODE = $null
+    Show-Step 'Invoke-LegalHold on the unapproved plan'
+    Try-Step { Invoke-LegalHold -PlanPath $planFile.FullName -ConfigPath $lhCfg -Confirm:$false }
+    Show-Step 'A second person approves, then Invoke-LegalHold -WhatIf'
+    $savedUser = $env:USERNAME; $env:USERNAME = 'second-approver'
+    try {
+        $null = Approve-LegalHoldPlan -PlanPath $planFile.FullName -ConfigPath $lhCfg -Confirm:$false
+        Invoke-LegalHold -PlanPath $planFile.FullName -ConfigPath $lhCfg -WhatIf | Out-Null
+    } finally { $env:USERNAME = $savedUser }
+    Show-Step 'Get-MailboxRiskSignal (read-only investigation)'
+    $findings = Get-MailboxRiskSignal -Mailbox 'pat@contoso.example' -ConfigPath $lhCfg
+    $findings | Select-Object Category, Severity, Detail | Format-Table -AutoSize | Out-String -Width 160 | Write-Host
+    Show-Step 'Export-EvidencePack -WhatIf'
+    $findings | Export-EvidencePack -CaseName 'CASE-TOUR' -ConfigPath $lhCfg -WhatIf
+    foreach ($k in $agentVars.Keys) { Set-Item -Path "env:$k" -Value $agentVars[$k] -ErrorAction SilentlyContinue }
 }
 
 if ($Kit -in 'All', 'DemoLabKit') {

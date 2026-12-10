@@ -1,0 +1,4 @@
+// 01: Endpoint telemetry coverage
+// DEFENDER XDR ADVANCED HUNTING
+// expect: >=1
+DeviceInfo | summarize count() by DeviceName

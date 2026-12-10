@@ -60,7 +60,7 @@ function New-AppRegistrationFromConfig {
     if ($App.CreateCertificate) {
         $cert = New-SelfSignedCertificate -Subject "CN=$name" -CertStoreLocation 'Cert:\CurrentUser\My' `
             -KeyExportPolicy NonExportable -KeySpec Signature -KeyLength 2048 `
-            -NotAfter (Get-Date).AddMonths([int]($App.CertificateMonths ?? 6))
+            -NotAfter (Get-Date).AddMonths($(if ($App.CertificateMonths) { [int]$App.CertificateMonths } else { 6 }))
         $keyCred = @{ Type = 'AsymmetricX509Cert'; Usage = 'Verify'; Key = $cert.RawData; DisplayName = "CN=$name" }
         Update-MgApplication -ApplicationId $appReg.Id -KeyCredentials @($keyCred) -ErrorAction Stop
         $thumbprint = $cert.Thumbprint

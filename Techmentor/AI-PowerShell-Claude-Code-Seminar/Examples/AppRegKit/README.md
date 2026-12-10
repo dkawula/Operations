@@ -1,6 +1,6 @@
 # AppRegKit — Entra app registrations as code (workshop reference)
 
-Frameworking example for M13. The setup work app development needs (app registration,
+Frameworking example for M3 (Lab 4). The setup work app development needs (app registration,
 redirect URIs, API permissions, certificate credential, service principal) done from a
 config file, safely, the same way every time. It's also the front and back half of
 recipe 3: a dedicated app your admin scripts sign in through, so every run is a named,

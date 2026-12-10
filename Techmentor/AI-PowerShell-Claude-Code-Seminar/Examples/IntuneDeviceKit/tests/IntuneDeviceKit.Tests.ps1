@@ -7,7 +7,7 @@ BeforeAll {
              'Invoke-MgRetireDeviceManagementManagedDevice', 'Clear-MgDeviceManagementManagedDevice'
     foreach ($name in $stubs) {
         if (-not (Get-Command -Name $name -ErrorAction SilentlyContinue)) {
-            New-Item -Path "function:global:$name" -Value { param($UserId, $ManagedDeviceId, $Filter, $BodyParameter, $Scopes, [switch]$All, [switch]$NoWelcome) } | Out-Null
+            New-Item -Path "function:global:$name" -Value { param($UserId, $ManagedDeviceId, $Filter, $BodyParameter, $Scopes, $ClientId, $TenantId, $CertificateThumbprint, $ErrorAction, [switch]$All, [switch]$NoWelcome) } | Out-Null
         }
     }
     $root = Split-Path -Path $PSScriptRoot -Parent
@@ -23,6 +23,16 @@ Describe 'Least-privilege scopes' {
     }
     It 'never asks for ReadWrite.All' {
         InModuleScope IntuneDeviceKit { Get-IntuneScope -Mode Act } | Should -Not -Contain 'DeviceManagementManagedDevices.ReadWrite.All'
+    }
+}
+
+Describe 'Connect-IntuneKit' {
+    It 'signs in through your own Lab 4 app with read scopes when given -ClientId and -TenantId' {
+        Mock -ModuleName IntuneDeviceKit Connect-MgGraph { }
+        Mock -ModuleName IntuneDeviceKit Get-MgContext { [pscustomobject]@{ TenantId = 't'; Account = 'a'; AuthType = 'Delegated'; Scopes = @() } }
+        $null = Connect-IntuneKit -ClientId 'app-id' -TenantId 'tenant-id' -InformationAction SilentlyContinue
+        Should -Invoke -ModuleName IntuneDeviceKit Connect-MgGraph -Times 1 -ParameterFilter {
+            $ClientId -eq 'app-id' -and $TenantId -eq 'tenant-id' -and $Scopes -contains 'DeviceManagementManagedDevices.Read.All' -and -not $CertificateThumbprint }
     }
 }
 

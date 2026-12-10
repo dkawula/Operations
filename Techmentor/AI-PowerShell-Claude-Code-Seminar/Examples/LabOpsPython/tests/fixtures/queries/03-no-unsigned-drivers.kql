@@ -1,0 +1,4 @@
+// 03: No unsigned drivers loaded
+// SECURITYEVENT
+// expect: empty
+SecurityEvent | where EventID == 6281

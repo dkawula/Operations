@@ -1,0 +1,30 @@
+{
+  "permissions": {
+    "allow": [
+      "PowerShell(Invoke-Pester *)",
+      "PowerShell(Get-MailboxRiskSignal *)",
+      "PowerShell(New-LegalHoldPlan *)"
+    ],
+    "ask": [
+      "PowerShell(*Invoke-LegalHold*)",
+      "PowerShell(*Export-EvidencePack*)",
+      "PowerShell(*Connect-LegalHoldCase*)"
+    ],
+    "deny": [
+      "PowerShell(*Approve-LegalHoldPlan*)",
+      "Bash(*Approve-LegalHoldPlan*)",
+      "PowerShell(*Remove-InboxRule*)",
+      "PowerShell(*Disable-InboxRule*)",
+      "PowerShell(*Remove-MailboxPermission*)",
+      "PowerShell(*Remove-RecipientPermission*)",
+      "PowerShell(*Search-Mailbox*)",
+      "PowerShell(*New-ComplianceSearchAction*)",
+      "PowerShell(*Remove-Mailbox*)",
+      "PowerShell(*LitigationHoldEnabled $false*)",
+      "PowerShell(*LitigationHoldEnabled:$false*)",
+      "PowerShell(*Remove-MgUserMessage*)",
+      "PowerShell(*Invoke-MgGraphRequest*DELETE*)",
+      "Edit(cases/**)"
+    ]
+  }
+}

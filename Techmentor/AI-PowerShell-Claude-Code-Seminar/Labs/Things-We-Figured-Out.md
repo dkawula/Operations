@@ -6,37 +6,37 @@ Thirty-one problems solved over a year of building PowerShell tools with Claude 
 
 | # | Recipe | Module |
 |---|---|---|
-| 1 | The "are you sure that's the right tenant?" gate | M9 |
-| 2 | Prereq check that offers to install what's missing | M10 |
-| 3 | Named, MFA-backed sign-in so every action shows in Entra logs | M10 |
-| 4 | Device-code sign-in for headless and remote shells | M10 |
-| 5 | `az` failed but the script said "done" | M9 |
-| 6 | Configure Azure VMs with no RDP or SSH (`az vm run-command`) | M12 |
-| 7 | Typed-confirmation destroy | M9 |
-| 8 | Echo the command before you run it | M15 |
-| 9 | Menu for humans, `-Action` for machines | M15 |
-| 10 | Pull every hardcoded value into a .psd1 | M6 |
-| 11 | Parse-check hook that catches real bugs | M7, M13 |
-| 12 | Test destructive code against a simulator | M7, M12 |
-| 13 | Scrub tenant and customer names before you publish | M15 |
-| 14 | Retired Intune/AzureAD modules to the Graph SDK | M11 |
-| 15 | LBFO team to Switch Embedded Teaming | M3 |
-| 16 | Nano Server lab build to Server 2025 | M3 |
-| 17 | Domain join fails in Azure: DNS per machine, not per VNet | M12 |
-| 18 | Silent data corruption: the vanishing backslashes | M5 |
-| 19 | "I fixed it but nothing changed": a running script doesn't reload | M6 |
-| 20 | A desktop app over pure PowerShell | M14 |
-| 21 | Turn a folder of queries into a CI-ready runner | M5 |
-| 22 | Generate architecture diagrams from the code | M14 |
-| 23 | Scaffold a framework, not a script | M13 |
-| 24 | Entra app registrations as code | M10 |
-| 25 | Your scripts' own app: MFA-enforced and auditable | M10 |
-| 26 | A Bash deny rule silently turned PowerShell off | M8 |
-| 27 | -WhatIf ate the audit log | M9 |
-| 28 | The flaky test that was a real bug (JSON dates) | M7 |
-| 29 | Get-Service -ComputerName is gone in PowerShell 7 | M6 |
-| 30 | Send-MailMessage with a relay password, to Graph | M6, M11 |
-| 31 | Headless Claude inside a PowerShell loop | M5, M13 |
+| 1 | The "are you sure that's the right tenant?" gate | M7 |
+| 2 | Prereq check that offers to install what's missing | M3 |
+| 3 | Named, MFA-backed sign-in so every action shows in Entra logs | M3 |
+| 4 | Device-code sign-in for headless and remote shells | M3 |
+| 5 | `az` failed but the script said "done" | M7 |
+| 6 | Configure Azure VMs with no RDP or SSH (`az vm run-command`) | M9 |
+| 7 | Typed-confirmation destroy | M7 |
+| 8 | Echo the command before you run it | M11 |
+| 9 | Menu for humans, `-Action` for machines | M10, M11 |
+| 10 | Pull every hardcoded value into a .psd1 | M5 |
+| 11 | Parse-check hook that catches real bugs | M6, T1 |
+| 12 | Test destructive code against a simulator | M6, M9 |
+| 13 | Scrub tenant and customer names before you publish | M11 |
+| 14 | Retired Intune/AzureAD modules to the Graph SDK | M8 |
+| 15 | LBFO team to Switch Embedded Teaming | M2 |
+| 16 | Nano Server lab build to Server 2025 | M2 |
+| 17 | Domain join fails in Azure: DNS per machine, not per VNet | M9 |
+| 18 | Silent data corruption: the vanishing backslashes | M4 |
+| 19 | "I fixed it but nothing changed": a running script doesn't reload | M5 |
+| 20 | A desktop app over pure PowerShell | M10 |
+| 21 | Turn a folder of queries into a CI-ready runner | M4 |
+| 22 | Generate architecture diagrams from the code | T2 |
+| 23 | Scaffold a framework, not a script | T1 |
+| 24 | Entra app registrations as code | M3 |
+| 25 | Your scripts' own app: MFA-enforced and auditable | M3 |
+| 26 | A Bash deny rule silently turned PowerShell off | M7 |
+| 27 | -WhatIf ate the audit log | M7 |
+| 28 | The flaky test that was a real bug (JSON dates) | M6 |
+| 29 | Get-Service -ComputerName is gone in PowerShell 7 | M5 |
+| 30 | Send-MailMessage with a relay password, to Graph | M5, M8 |
+| 31 | Headless Claude inside a PowerShell loop | M4, T1 |
 
 ---
 
@@ -58,7 +58,7 @@ Thirty-one problems solved over a year of building PowerShell tools with Claude 
 > Change this script so it signs in interactively as the person running it, using MSAL through `Connect-MgGraph` (or `Connect-AzAccount`), with only the scopes it needs. No client secrets, no stored passwords. After sign-in, print the account UPN and tenant, and write them into the run log. Explain where I'll see this sign-in in the Entra sign-in logs and how Conditional Access/MFA applies to it.
 **You get:** each run is a named, MFA-checked sign-in your security team can audit. Recipe 25 takes it further with a dedicated app your scripts sign in through.
 
-**From this seminar's ConnectKit (Lab 9):** what was built is `Connect-LabTenant`: its own az profile per tenant (`AZURE_CONFIG_DIR`), sign-in by browser or `-DeviceCode` against the configured tenant, a banner with user/tenant/subscription/profile, a wrong-tenant and deny-list check, a case-sensitive typed subscription name, then `Test-MfaToken -Require`, which reads the `amr` claim of your own access token and refuses a single-factor sign-in. Every sign-in and API call appends a JSON line (who, tenant, subscription, auth methods, time; never the token) to `~/.connectkit/logs`. `Get-SignInEvidence` reads your Entra sign-in log and shows `authenticationRequirement` for each sign-in, so you can match the script's log to Entra's.
+**From this seminar's ConnectKit (Lab 4):** what was built is `Connect-LabTenant`: its own az profile per tenant (`AZURE_CONFIG_DIR`), sign-in by browser or `-DeviceCode` against the configured tenant, a banner with user/tenant/subscription/profile, a wrong-tenant and deny-list check, a case-sensitive typed subscription name, then `Test-MfaToken -Require`, which reads the `amr` claim of your own access token and refuses a single-factor sign-in. Every sign-in and API call appends a JSON line (who, tenant, subscription, auth methods, time; never the token) to `~/.connectkit/logs`. `Get-SignInEvidence` reads your Entra sign-in log and shows `authenticationRequirement` for each sign-in, so you can match the script's log to Entra's.
 > Add MFA proof to this script: after sign-in, read the amr claim of my own access token (az account get-access-token, decode the payload only, never print or log the token) and stop if it doesn't include mfa, ngcmfa, fido or rsa. Log user, tenant, subscription and auth methods as one JSON line per run. Pester tests with a fake JWT for both cases.
 
 **What the logs show:** the Entra sign-in log row for the Azure CLI or Microsoft Graph PowerShell app with *Authentication requirement: Multifactor authentication*, at the same minute as the ConnectKit log line. Reference: `Examples\ConnectKit`.
@@ -98,7 +98,7 @@ Thirty-one problems solved over a year of building PowerShell tools with Claude 
 
 ### 11. Parse-check hook that catches real bugs
 **Problem:** two real bugs slipped past us: `"$Location:"` (PowerShell reads `$x:` as a scope/drive qualifier, use `${Location}`), and an **array** splat that bound named parameters by position.
-**Prompt:** see M5 in the Prompt Library, then:
+**Prompt:** see Lab 5 in the Prompt Library, then:
 > Also warn on: `$name:` inside double-quoted strings, array splatting (`@args` from an array) into functions with named parameters, and functions defined twice in one file.
 
 ### 12. Test destructive code against a simulator
@@ -111,7 +111,7 @@ Thirty-one problems solved over a year of building PowerShell tools with Claude 
 > Scan every file, including comments and examples, for: tenant names, domain names, subscription IDs, customer or company names `<list>`, emails, internal hostnames. Show me every hit with file:line. Then replace them with neutral values (`lab.local`, `LAB`, `contoso`) and re-scan to prove zero hits.
 
 ### 14. Retired Intune/AzureAD modules to the Graph SDK
-See Lab 10 in the Prompt Library. The key move: make Claude look cmdlets up on Microsoft Learn (MCP, Lab 9) instead of guessing.
+See Lab 9 in the Prompt Library. The key move: make Claude look cmdlets up on Microsoft Learn (MCP, Lab 4) instead of guessing.
 
 ### 15. LBFO team to Switch Embedded Teaming
 **Prompt:**
@@ -172,35 +172,35 @@ See Lab 10 in the Prompt Library. The key move: make Claude look cmdlets up on M
 **Prompt:**
 > For every Bash(...) rule in .claude/settings.json, add the matching PowerShell(...) rule, then tell me how to check both tools are still on.
 **You get:** paired rules (`Bash(...)` and `PowerShell(...)`); `/permissions` lists both.
-**Module:** M8
+**Module:** M7
 
 ### 27. -WhatIf ate the audit log
 **Problem:** A runbook's dry run wrote no log at all. `-WhatIf` flows down into every cmdlet that supports it, `Add-Content` and `New-Item` included, so the audit trail was "what-iffed" away. A Pester test caught it.
 **Prompt:**
 > Find every write in this module that is part of logging or auditing, and make it run even under -WhatIf with -WhatIf:$false, with a comment saying why. Add a test that a -WhatIf run still writes the log.
 **You get:** logs on every run, real or dry, and a test that keeps it that way.
-**Module:** M9
+**Module:** M7
 
 ### 28. The flaky test that was a real bug
 **Problem:** A plan-hash test failed about one run in ten. PowerShell 7's `ConvertFrom-Json` turns ISO 8601 strings into `[datetime]`, and `ConvertTo-Json` writes them back without trailing zeros, so the hash changed whenever the fraction ended in 0.
 **Prompt:**
 > This test fails intermittently. Run it 20 times, collect the failures, and find what differs between a passing and a failing run. Don't touch the assertion.
 **You get:** the root cause, a timestamp format that survives a JSON round trip, and a regression test that loops.
-**Module:** M7
+**Module:** M6
 
 ### 29. Get-Service -ComputerName is gone in PowerShell 7
 **Problem:** Health-check scripts written for Windows PowerShell 5.1 fail on 7 with "A parameter cannot be found that matches parameter name 'ComputerName'".
 **Prompt:**
 > Replace every Get-Service -ComputerName in this file with one Get-CimInstance Win32_Service query per server, filtered to the services we need, returning NotFound for a missing service. Keep it working on 5.1 and 7.
 **You get:** one round trip per server instead of one per service, and code that runs on both.
-**Module:** M6
+**Module:** M5
 
 ### 30. Send-MailMessage with a relay password, to Graph
 **Problem:** Report scripts mailed through an SMTP relay with the relay password in the file. `Send-MailMessage` is obsolete.
 **Prompt:**
 > Replace the SMTP block with a Send-HealthReport function that uses Send-MgUserMail from Microsoft.Graph.Users.Actions, supports -WhatIf, builds one recipient per address, and takes From/To from config. No password anywhere. Sign-in is Connect-MgGraph with Mail.Send, or app-only with a certificate for scheduled runs.
 **You get:** no secret in the script, and sends that show up in the mailbox's sent items and in Entra sign-in logs.
-**Module:** M6, M10
+**Module:** M5, M8
 
 ### 31. Headless Claude inside a PowerShell loop
 **Problem:** Inventorying 140 scripts one prompt at a time doesn't scale.
@@ -212,7 +212,7 @@ Get-ChildItem *.ps1 | ForEach-Object {
 } | Export-Csv inventory.csv -NoTypeInformation
 ```
 **You get:** the AI as a function in your pipeline, returning objects; read-only because `--allowedTools` allows only Read. Wrap `ConvertFrom-Json` in try/catch for the line that isn't JSON.
-**Module:** M5, M11
+**Module:** M4, T1
 
 ---
 

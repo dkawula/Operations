@@ -1,4 +1,4 @@
-# HealthReportKit: reference solution for Labs 5 and 6
+# HealthReportKit: reference solution for Labs 6 and 7
 
 The "after" for `Active Directory/Weekly-Health-Report.ps1` in github.com/dkawula/Operations (pinned commit `682693f`).
 

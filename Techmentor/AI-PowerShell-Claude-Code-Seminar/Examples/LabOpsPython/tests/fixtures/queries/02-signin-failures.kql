@@ -1,0 +1,4 @@
+// name: Sign-in failures in the lab window
+// source: Sentinel
+// expect: rows
+SigninLogs | where ResultType != 0

@@ -7,7 +7,8 @@ function Invoke-AzCli {
     #>
     [CmdletBinding()]
     param([Parameter(Mandatory)][string[]]$Arguments)
-    Write-Verbose "az $($Arguments -join ' ')"
+    $shown = for ($i = 0; $i -lt $Arguments.Count; $i++) { if ($i -gt 0 -and $Arguments[$i - 1] -match '^--.*(password|secret)') { '****' } else { $Arguments[$i] } }
+    Write-Verbose "az $($shown -join ' ')"      # never print the VM password
     $out = & az @Arguments --only-show-errors --output json 2>&1
     if ($LASTEXITCODE -ne 0) { throw "az $($Arguments[0..1] -join ' ') failed (exit $LASTEXITCODE): $out" }
     $text = ($out | Out-String).Trim()

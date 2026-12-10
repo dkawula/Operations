@@ -12,8 +12,7 @@
     "deny": [
       "PowerShell(*Approve-RunbookPlan*)",
       "Bash(*Approve-RunbookPlan*)",
-      "Edit(./plans/**)",
-      "Write(./plans/**)"
+      "Edit(./plans/**)"
     ]
   }
 }

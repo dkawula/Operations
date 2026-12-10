@@ -1,0 +1,7 @@
+[
+  { "name": "Status",   "label": "Lab status",   "params": [] },
+  { "name": "ListVMs",  "label": "List VMs",     "params": [] },
+  { "name": "StartVM",  "label": "Start a VM",   "params": ["VMName"], "changes": true },
+  { "name": "StopVM",   "label": "Stop a VM",    "params": ["VMName"], "changes": true },
+  { "name": "ResetLab", "label": "Reset the lab","params": [], "changes": true, "destructive": true }
+]
