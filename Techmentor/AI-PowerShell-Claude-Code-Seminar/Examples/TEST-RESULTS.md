@@ -8,7 +8,7 @@ Run 2026-12-10 (lab VMs + ClassroomLabKit) on PowerShell 7.4.6 + Pester 5.6.1 (L
 | ConnectKit (Lab 4) | 20 Pester | 20 passed, 0 failed (incl. Azure writes refused outside the lab resource group) |
 | IntuneDeviceKit (Lab 9) | 15 Pester | 15 passed, 0 failed |
 | RunbookKit (Lab 8) | 15 Pester | 15 passed, 0 failed (incl. New-RunbookPlan -WhatIf writes no plan) |
-| ClassroomLabKit (builds the lab VMs; Lab 10) | 43 Pester | 43 passed, 0 failed (incl. each lab writes only in its own RG, RDP /32 only, no peering, no auto-shutdown, DC has no public IP, password masked and reaches the guest intact, temp copy deleted, typed-confirm delete). The parallel build was also run end to end against a fake `az`: 6 labs Ready |
+| ClassroomLabKit (builds the lab VMs; Lab 10) | 44 Pester | 44 passed, 0 failed (incl. each lab writes only in its own RG, RDP /32 only, no peering, no auto-shutdown, DC has no public IP, password masked and reaches the guest intact, temp copy deleted, typed-confirm delete). The parallel build was also run end to end against a fake `az`: 6 labs Ready |
 | ScriptReviewKit (Lab 1) | 25 Pester | 25 passed, 0 failed (incl. a 30-record audit log stays Valid; a tampered line is caught) |
 | AzLabKit (take-home) | 22 Pester | 22 passed, 0 failed (incl. the fence: own RG + VNet, delete gates; crash-tested by removing the fence: 3 tests fail) |
 | CrossLanguageKit (take-home T2) | 3 Pester + 3 Python unittest | 6 passed, 0 failed; PowerShell and Python match the same golden file |
@@ -19,7 +19,7 @@ Run 2026-12-10 (lab VMs + ClassroomLabKit) on PowerShell 7.4.6 + Pester 5.6.1 (L
 | LabOpsPython (Capstone B) | 15 Python unittest | 15 passed, 0 failed (incl. parity: the original PowerShell Test-Expect and Python grade() agree on 17 cases) |
 | DemoLabKit (stretch) | 22 Pester | 22 passed, 0 failed |
 | WhatIf-Tour (all labs, incl. AppRegKit and LegalHoldKit) | 4 Pester | 4 passed, 0 failed: every changing step simulated with -WhatIf against fake Azure/Graph/AD/Hyper-V, no write gets through, every guardrail refuses |
-| **Total** | **222 Pester + 18 Python + 7 Node** (2 characterization tests skip unless Weekly-Health-Report.ps1 is present; with it they pass) | **all green** |
+| **Total** | **223 Pester + 18 Python + 7 Node** (2 characterization tests skip unless Weekly-Health-Report.ps1 is present; with it they pass) | **all green** |
 
 Not testable here (needs real Azure): the actual VM build, DC promotion, domain join, installers and Claude Code's installer inside the VM. Every `.ps1`, `.psm1` and `.psd1` in the kit parses cleanly with the PowerShell 7 AST parser.
 

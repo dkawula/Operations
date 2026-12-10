@@ -5,8 +5,15 @@ function Get-StaleComputerTarget {
     [CmdletBinding()]
     param([hashtable]$Parameters)
     $cutoff = (Get-Date).AddDays(-[int]$Parameters.InactiveDays)
-    Get-ADComputer -Filter { Enabled -eq $true -and LastLogonDate -lt $cutoff } -SearchBase $Parameters.SearchBase -Properties LastLogonDate -ErrorAction Stop |
-        ForEach-Object { [pscustomobject]@{ Id = $_.DistinguishedName; Name = $_.Name; Detail = "Last logon $($_.LastLogonDate)" } }
+    # LastLogonDate is empty for an account that has never signed in, and AD alone sets lastLogonTimestamp
+    # (it can't be faked), so a fresh lab's computer objects all look "never signed in".
+    # IncludeNeverSignedIn in the runbook decides whether those count as stale.
+    Get-ADComputer -Filter 'Enabled -eq $true' -SearchBase $Parameters.SearchBase -Properties LastLogonDate -ErrorAction Stop |
+        Where-Object { if ($_.LastLogonDate) { $_.LastLogonDate -lt $cutoff } else { [bool]$Parameters.IncludeNeverSignedIn } } |
+        ForEach-Object {
+            $detail = if ($_.LastLogonDate) { "Last logon $($_.LastLogonDate)" } else { 'Never signed in' }
+            [pscustomobject]@{ Id = $_.DistinguishedName; Name = $_.Name; Detail = $detail }
+        }
 }
 
 function Invoke-StaleComputerApply {
