@@ -1,4 +1,4 @@
-# IntuneDeviceKit: reference solution for Lab 10
+# IntuneDeviceKit: reference solution for Lab 9
 
 The "after" for `Office365/IntuneDeviceManagement.ps1` in github.com/dkawula/Operations (pinned commit `682693f`).
 

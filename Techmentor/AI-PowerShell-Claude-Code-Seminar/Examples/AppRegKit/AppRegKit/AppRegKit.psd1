@@ -12,6 +12,8 @@
         'New-AdminScriptsApp'
         'Get-AppSignInReport'
         'Remove-AppRegistrationSafely'
+        'New-AppRegistrationSet'
+        'Grant-AppAzureRole'
     )
     CmdletsToExport   = @()
     VariablesToExport = @()

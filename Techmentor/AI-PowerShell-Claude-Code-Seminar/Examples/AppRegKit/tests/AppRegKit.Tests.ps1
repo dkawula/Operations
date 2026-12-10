@@ -114,3 +114,80 @@ Describe 'Connect-AppRegKit' {
         (Connect-AppRegKit -Scopes User.Read).TenantName | Should -Be 'Workshop Lab'
     }
 }
+
+Describe 'Grant-AppAzureRole (the Azure fence)' {
+    BeforeEach {
+        $script:azCalls = [System.Collections.Generic.List[string]]::new()
+        $script:subName = 'Training Lab Sub'
+        Mock -ModuleName AppRegKit Invoke-AzCli {
+            $script:azCalls.Add($Arguments -join ' ')
+            if ($Arguments[0] -eq 'account') { return [pscustomobject]@{ name = $script:subName; id = '00000000-0000-0000-0000-000000000001' } }
+        }
+    }
+    It 'grants the role on the lab resource group only' {
+        $r = Grant-AppAzureRole -ClientId 'client-1' -ResourceGroup 'rg-seminar-lab' -Role Contributor -Confirm:$false
+        $r.Scope | Should -Be '/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-seminar-lab'
+        ($azCalls | Where-Object { $_ -like 'role assignment create*' }) | Should -Match '--scope /subscriptions/[^ ]+/resourceGroups/rg-seminar-lab$'
+    }
+    It 'refuses a resource group that is not a lab group' {
+        { Grant-AppAzureRole -ClientId 'client-1' -ResourceGroup 'rg-payroll' -Role Reader } | Should -Throw "*contain 'lab'*"
+        $azCalls.Count | Should -Be 0
+    }
+    It 'never offers Owner or User Access Administrator' {
+        { Grant-AppAzureRole -ClientId 'client-1' -ResourceGroup 'rg-seminar-lab' -Role Owner } | Should -Throw
+        (Get-Command Grant-AppAzureRole).Parameters.Role.Attributes.ValidValues | Should -Not -Contain 'User Access Administrator'
+    }
+    It 'refuses a deny-listed subscription' {
+        $script:subName = 'Contoso-Production'
+        { Grant-AppAzureRole -ClientId 'client-1' -ResourceGroup 'rg-seminar-lab' -Role Reader -Confirm:$false } | Should -Throw '*deny pattern*'
+        ($azCalls | Where-Object { $_ -like 'role assignment*' }) | Should -BeNullOrEmpty
+    }
+    It 'assigns nothing with -WhatIf' {
+        Grant-AppAzureRole -ClientId 'client-1' -ResourceGroup 'rg-seminar-lab' -Role Reader -WhatIf | Out-Null
+        ($azCalls | Where-Object { $_ -like 'role assignment*' }) | Should -BeNullOrEmpty
+    }
+}
+
+Describe 'New-AppRegistrationSet (the seminar apps)' {
+    BeforeEach {
+        $script:azCalls = [System.Collections.Generic.List[string]]::new()
+        $allScopes = 'User.Read', 'User.Read.All', 'AuditLog.Read.All', 'DeviceManagementManagedDevices.Read.All', 'eDiscovery.ReadWrite.All', 'AuditLogsQuery-Exchange.Read.All', 'MailboxSettings.Read', 'DeviceManagementManagedDevices.PrivilegedOperations.All'
+        $script:fullSp = [pscustomobject]@{
+            Id = 'sp-graph'; AppId = '00000003-0000-0000-c000-000000000000'
+            Oauth2PermissionScopes = @($allScopes | ForEach-Object { [pscustomobject]@{ Value = $_; Id = "scope-$_" } })
+            AppRoles = @('User.Read.All', 'DeviceManagementManagedDevices.Read.All' | ForEach-Object { [pscustomobject]@{ Value = $_; Id = "role-$_" } })
+        }
+        Mock -ModuleName AppRegKit Get-MgServicePrincipal { $fullSp } -ParameterFilter { $Filter -like "*00000003-0000-0000-c000-000000000000*" }
+        Mock -ModuleName AppRegKit Get-MgServicePrincipal { [pscustomobject]@{ Id = 'sp-new' } } -ParameterFilter { $Filter -notlike "*00000003*" }
+        Mock -ModuleName AppRegKit Get-MgApplication { $null } -ParameterFilter { $Filter }
+        Mock -ModuleName AppRegKit Get-MgApplication { [pscustomobject]@{ Id = 'obj-1'; AppId = 'client-1' } } -ParameterFilter { $ApplicationId }
+        Mock -ModuleName AppRegKit Get-MgContext { [pscustomobject]@{ TenantId = 'tenant-1' } }
+        Mock -ModuleName AppRegKit New-MgApplication { [pscustomobject]@{ Id = 'obj-1'; AppId = 'client-1' } }
+        Mock -ModuleName AppRegKit Update-MgApplication { }
+        Mock -ModuleName AppRegKit New-MgServicePrincipal { [pscustomobject]@{ Id = 'sp-new' } }
+        Mock -ModuleName AppRegKit New-SelfSignedCertificate { [pscustomobject]@{ RawData = [byte[]](1, 2, 3); Thumbprint = 'ABC123' } }
+        Mock -ModuleName AppRegKit Invoke-AzCli {
+            $script:azCalls.Add($Arguments -join ' ')
+            if ($Arguments[0] -eq 'account') { return [pscustomobject]@{ name = 'Training Lab Sub'; id = '00000000-0000-0000-0000-000000000001' } }
+        }
+        $script:cfg = Join-Path (Split-Path $PSScriptRoot -Parent) 'config\seminar-apps.psd1'
+    }
+    It 'creates nothing and grants nothing with -WhatIf, but resolves every permission' {
+        New-AppRegistrationSet -ConfigPath $cfg -OutputPath (Join-Path $TestDrive 'out') -WhatIf -InformationAction SilentlyContinue | Out-Null
+        Should -Invoke -ModuleName AppRegKit New-MgApplication -Times 0 -Exactly
+        ($azCalls | Where-Object { $_ -like 'role assignment*' }) | Should -BeNullOrEmpty
+    }
+    It 'creates all four apps, uses a certificate for the app-only one, and grants the Azure role on the lab group' {
+        $r = @(New-AppRegistrationSet -ConfigPath $cfg -OutputPath (Join-Path $TestDrive 'out') -Confirm:$false -InformationAction SilentlyContinue)
+        $r.Count | Should -Be 4
+        Should -Invoke -ModuleName AppRegKit New-MgApplication -Times 4 -Exactly
+        Should -Invoke -ModuleName AppRegKit New-SelfSignedCertificate -Times 1 -Exactly
+        @($azCalls | Where-Object { $_ -like 'role assignment create*' }).Count | Should -Be 1
+        ($azCalls | Where-Object { $_ -like 'role assignment create*' }) | Should -Match 'resourceGroups/rg-seminar-lab'
+    }
+    It 'asks for no ReadWrite.All Graph permission except the eDiscovery one the hold needs' {
+        $apps = (Import-PowerShellDataFile $cfg).Apps
+        $all = @($apps | ForEach-Object { @($_.DelegatedPermissions) + @($_.ApplicationPermissions) } | Where-Object { $_ -like '*ReadWrite*' })
+        $all | Should -Be @('eDiscovery.ReadWrite.All')
+    }
+}

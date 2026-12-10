@@ -2,7 +2,7 @@
 
 Sign in to an Azure / Entra tenant the way you'd want a teammate to: in its own az profile, with MFA, with the context on screen, with a typed subscription name, with proof from the token that MFA happened, and with a log line that holds no secrets. Plus scoped Graph, logged REST calls with retry, and a project `.mcp.json` that gives Claude Code the Microsoft Learn docs and a **read-only** Azure MCP Server.
 
-Seminar Lab 9 (M10). 20 Pester tests, no tenant needed.
+Seminar Lab 4 (M3). 20 Pester tests, no tenant needed.
 
 ## The pattern
 

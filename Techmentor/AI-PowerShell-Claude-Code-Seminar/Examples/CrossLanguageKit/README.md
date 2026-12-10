@@ -1,4 +1,4 @@
-# CrossLanguageKit: one contract, two languages (reference solution for Lab 13)
+# CrossLanguageKit: one contract, two languages (reference solution for take-home Lab T2)
 
 Source: the NETLOGON parsing inside `Active Directory/Missing_AD_Subnets_Report.ps1` (dkawula/Operations @ `682693f`).
 That script picked a log format, then overwrote its own choice on the next line. Claude found it while porting.

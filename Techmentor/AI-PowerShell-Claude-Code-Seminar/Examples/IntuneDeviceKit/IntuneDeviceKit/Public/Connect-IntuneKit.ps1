@@ -11,6 +11,8 @@ function Connect-IntuneKit {
     .EXAMPLE
         Connect-IntuneKit -Mode Act            # adds PrivilegedOperations for sync/lock/retire/wipe
     .EXAMPLE
+        Connect-IntuneKit -ClientId $adminScriptsApp -TenantId $tid     # delegated, through YOUR Lab 4 app
+    .EXAMPLE
         Connect-IntuneKit -ClientId $app -TenantId $tid -CertificateThumbprint $thumb
     #>
     [CmdletBinding(DefaultParameterSetName = 'Delegated')]
@@ -18,8 +20,10 @@ function Connect-IntuneKit {
         [ValidateSet('Read', 'Act')]
         [string]$Mode = 'Read',
 
-        [Parameter(Mandatory, ParameterSetName = 'AppOnly')] [string]$ClientId,
-        [Parameter(Mandatory, ParameterSetName = 'AppOnly')] [string]$TenantId,
+        [Parameter(Mandatory, ParameterSetName = 'AppOnly')]
+        [Parameter(Mandatory, ParameterSetName = 'DelegatedApp')] [string]$ClientId,
+        [Parameter(Mandatory, ParameterSetName = 'AppOnly')]
+        [Parameter(Mandatory, ParameterSetName = 'DelegatedApp')] [string]$TenantId,
         [Parameter(Mandatory, ParameterSetName = 'AppOnly')] [string]$CertificateThumbprint
     )
     if (-not (Get-Command -Name Connect-MgGraph -ErrorAction SilentlyContinue)) {
@@ -27,6 +31,10 @@ function Connect-IntuneKit {
     }
     if ($PSCmdlet.ParameterSetName -eq 'AppOnly') {
         Connect-MgGraph -ClientId $ClientId -TenantId $TenantId -CertificateThumbprint $CertificateThumbprint -NoWelcome -ErrorAction Stop
+    }
+    elseif ($PSCmdlet.ParameterSetName -eq 'DelegatedApp') {
+        # Your own app registration from Lab 4 ('Seminar - Admin Scripts'), not the shared Graph PowerShell app.
+        Connect-MgGraph -ClientId $ClientId -TenantId $TenantId -Scopes (Get-IntuneScope -Mode $Mode) -NoWelcome -ErrorAction Stop
     }
     else {
         Connect-MgGraph -Scopes (Get-IntuneScope -Mode $Mode) -NoWelcome -ErrorAction Stop

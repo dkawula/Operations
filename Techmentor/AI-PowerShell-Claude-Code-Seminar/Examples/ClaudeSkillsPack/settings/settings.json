@@ -1,0 +1,33 @@
+{
+  "permissions": {
+    "allow": [
+      "PowerShell(Invoke-Pester *)",
+      "Bash(*Invoke-Pester*)"
+    ],
+    "ask": [
+      "PowerShell(*az * create*)",
+      "Bash(*az * create*)",
+      "Bash(git push*)",
+      "mcp__azure"
+    ],
+    "deny": [
+      "PowerShell(*az group delete*)",
+      "Bash(*az group delete*)",
+      "PowerShell(*az resource delete*)",
+      "Bash(*az resource delete*)",
+      "PowerShell(*az lock delete*)",
+      "Bash(*az lock delete*)",
+      "PowerShell(*az network vnet peering*)",
+      "Bash(*az network vnet peering*)",
+      "PowerShell(*Remove-AzResourceGroup*)",
+      "PowerShell(*Remove-AzResource *)",
+      "PowerShell(*az login*)",
+      "Bash(*az login*)",
+      "Bash(*git push --force*)",
+      "Read(~/.azure/**)",
+      "Read(~/.ssh/**)",
+      "Read(**/*.pfx)",
+      "Read(**/.env)"
+    ]
+  }
+}

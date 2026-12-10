@@ -27,3 +27,8 @@ __pycache__/
 *.bak
 .DS_Store
 Thumbs.db
+
+# Node and capstone outputs
+node_modules/
+cases/
+evidence/

@@ -1,0 +1,14 @@
+{
+  "name": "kit-console-starter",
+  "version": "1.0.0",
+  "description": "Seminar Electron starter: a desktop front end over a PowerShell kit's headless -Action mode.",
+  "main": "app/main.js",
+  "license": "MIT",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test test/bridge.test.js"
+  },
+  "devDependencies": {
+    "electron": "^45.7.0"
+  }
+}

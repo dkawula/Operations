@@ -1,4 +1,4 @@
-# AzLabKit: a throwaway Azure lab with safety rails (reference solution for Lab 11)
+# AzLabKit: a throwaway Azure lab with safety rails (reference solution for Lab 10)
 
 A small, teachable cut of how the instructor's full lab kit builds a whole Azure range from one PowerShell menu:
 az CLI for the control plane, `az vm run-command` for everything inside the VMs, and rails on every step.
