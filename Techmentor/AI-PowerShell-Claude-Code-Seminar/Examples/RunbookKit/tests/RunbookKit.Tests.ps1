@@ -67,6 +67,28 @@ Describe 'New-RunbookPlan (read-only)' {
     }
 }
 
+Describe 'StaleComputer handler (discovery rules)' {
+    BeforeAll {
+        Mock -ModuleName RunbookKit Get-ADComputer {
+            [pscustomobject]@{ DistinguishedName = 'CN=OLD,OU=Workstations,DC=lab,DC=local'; Name = 'OLD'; LastLogonDate = (Get-Date).AddDays(-200) }
+            [pscustomobject]@{ DistinguishedName = 'CN=NEW,OU=Workstations,DC=lab,DC=local'; Name = 'NEW'; LastLogonDate = (Get-Date).AddDays(-3) }
+            [pscustomobject]@{ DistinguishedName = 'CN=NEVER,OU=Workstations,DC=lab,DC=local'; Name = 'NEVER'; LastLogonDate = $null }
+        }
+    }
+    It 'finds old logons and never-signed-in accounts when IncludeNeverSignedIn is on (the lab)' {
+        $t = InModuleScope RunbookKit { Get-StaleComputerTarget -Parameters @{ InactiveDays = 90; SearchBase = 'OU=x'; IncludeNeverSignedIn = $true } }
+        @($t).Name | Should -Be @('OLD', 'NEVER')
+        ($t | Where-Object Name -eq 'NEVER').Detail | Should -Be 'Never signed in'
+    }
+    It 'skips never-signed-in accounts when IncludeNeverSignedIn is off, and never takes a recent logon' {
+        $t = InModuleScope RunbookKit { Get-StaleComputerTarget -Parameters @{ InactiveDays = 90; SearchBase = 'OU=x' } }
+        @($t).Name | Should -Be @('OLD')
+    }
+    It 'the lab runbook counts never-signed-in computers as stale' {
+        (Import-PowerShellDataFile $runbook).Parameters.IncludeNeverSignedIn | Should -BeTrue
+    }
+}
+
 Describe 'Approve-RunbookPlan' {
     It 'enforces the two-person rule' {
         $file = New-TestPlan -As 'LAB\alice'

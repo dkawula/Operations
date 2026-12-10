@@ -11,20 +11,20 @@ try {
     }
     else {
         Set-TimeZone -Id 'Central Standard Time'
-        # The VNet now hands out the DC as DNS. Renew to pick it up, then wait until the DC's SRV record resolves.
-        & ipconfig.exe /renew | Out-Null
+        # DNS per machine, the instructor's DefXDRLabKit way: VNet DNS only applies after a NIC restart, so set it
+        # here. Target ONLY the real Azure NIC (the one with a default gateway): a phantom "Up" adapter with no DNS
+        # client object makes Set-DnsClientServerAddress throw. DC first, Azure DNS second as a fallback.
+        $nic = Get-NetIPConfiguration | Where-Object { $_.NetAdapter.Status -eq 'Up' -and $_.IPv4DefaultGateway } | Select-Object -First 1
+        if (-not $nic) { $nic = Get-NetIPConfiguration | Where-Object { $_.NetAdapter.Status -eq 'Up' -and $_.IPv4Address.IPAddress -notlike '169.254*' } | Select-Object -First 1 }
+        Set-DnsClientServerAddress -InterfaceIndex $nic.InterfaceIndex -ServerAddresses @($DcIp, '168.63.129.16')
         Clear-DnsClientCache
+        Register-DnsClient -ErrorAction SilentlyContinue
         $found = $false
         foreach ($try in 1..20) {
-            try { Resolve-DnsName -Name "_ldap._tcp.dc._msdcs.$DomainName" -Type SRV -ErrorAction Stop | Out-Null; $found = $true; break }
+            try { Resolve-DnsName -Name "_ldap._tcp.dc._msdcs.$DomainName" -Type SRV -Server $DcIp -ErrorAction Stop | Out-Null; $found = $true; break }
             catch { Start-Sleep -Seconds 15 }
         }
-        if (-not $found) {
-            # Belt and braces: point the NIC straight at the DC.
-            Get-NetAdapter | Where-Object Status -eq 'Up' | Set-DnsClientServerAddress -ServerAddresses $DcIp
-            Clear-DnsClientCache
-            Resolve-DnsName -Name "_ldap._tcp.dc._msdcs.$DomainName" -Type SRV -ErrorAction Stop | Out-Null
-        }
+        if (-not $found) { throw "Can't resolve the DC's SRV record for $DomainName from $DcIp (is the DC up?)." }
         $cred = [pscredential]::new("$NetbiosName\$AdminUser", (ConvertTo-SecureString -String $LabPassword -AsPlainText -Force))
         $joined = $false
         foreach ($try in 1..5) {

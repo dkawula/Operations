@@ -71,7 +71,7 @@ Use your **company's** Claude plan for company code. If your company hasn't appr
 |---|---|---|
 | github.com/dkawula/Hyper-V (`BigDemo_V7.ps1`, a 2016–2019 nested Hyper-V lab builder) | commit `3a87860` | Labs 2, 3 |
 | github.com/dkawula/Operations (about 140 real-world admin scripts: AD, Intune, Veeam, S2D, WSUS, Hyper-V) | commit `682693f` | Labs 1, 5, 6, 7, 8, 13, T1, T2 |
-| Your lab's Active Directory, `claude.lab`: your domain controller `labNN-dc`, 20 users, computer objects (some stale) | built for you | Labs 6, 8, 10 |
+| Your lab's Active Directory, `claude.lab`: your domain controller `labNN-dc`, 20 users, computer objects that have never signed in | built for you | Labs 6, 8, 10 |
 | Seminar kit (`$HOME/Seminar/Kit`) | v1.0 | Reference answers for every lab |
 
 All three repos are already cloned in your VM under `$HOME/Seminar`. The seminar kit's `Examples\` folder holds a finished, tested answer for each build lab:
@@ -123,7 +123,7 @@ Keep [Prompting-Cheat-Sheet.pdf](Prompting-Cheat-Sheet.pdf) open beside Claude a
 |---|---|---|
 | Your jumpbox | `labNN-jump` | Windows 11, joined to the domain. The only machine you connect to. Claude Code, PowerShell 7, Git, VS Code, Node.js, Python 3.12, Azure CLI, Pester 5.6.1, PSScriptAnalyzer and the AD PowerShell tools are installed. |
 | Your domain controller | `labNN-dc` | Windows Server 2025, domain controller for `claude.lab` (NetBIOS `CLAUDE`) at `10.1NN.1.10`. It has no internet-facing address: you reach it from the jumpbox. |
-| Your domain | `claude.lab` | 20 users in `OU=Lab Users`, computer objects in `OU=Workstations` (some of them stale, for Lab 8), and `OU=Servers`. |
+| Your domain | `claude.lab` | 20 users in `OU=Lab Users`, 12 computer objects in `OU=Workstations` that have never signed in (Lab 8's stale targets), and `OU=Servers`. |
 | Your files | `$HOME\Seminar` | `Hyper-V` (branch `workshop` at `3a87860`), `Operations` (branch `workshop` at `682693f`) and `Kit` (this guide and every answer). Git already knows a name and email for you, so commits work. |
 
 `NN` is your lab number, 01 to 05, from the instructor. The lab is yours for both days, and it's deleted at the end of Day 2.
@@ -664,7 +664,7 @@ git switch -c feature/runbook
 
 In plan mode:
 
-> Design a PowerShell module RunbookKit for approval-gated runbooks. Flow: New-RunbookPlan (read-only discovery, writes plan-<id>.json with targets and a SHA256 hash), Approve-RunbookPlan (a different person approves the exact hash: two-person rule), Invoke-RunbookPlan (refuses if unapproved, edited after approval, or approval older than N hours; honours -WhatIf per target; stops after the first failure; writes a JSON-lines log), Undo-RunbookRun (reverses only what the log says was applied, newest first). Runbooks are .psd1 DATA that name a handler; handlers are reviewed code in Private/Handlers.ps1. First handler: StaleComputer (Get-ADComputer enabled and LastLogonDate older than N days; apply = Disable-ADAccount + description; undo = Enable-ADAccount). The runbook's SearchBase for this lab is OU=Workstations,DC=claude,DC=lab. MaxTargets in the runbook caps the blast radius. Show me the plan and the threat model: what could go wrong at each step and which guardrail stops it.
+> Design a PowerShell module RunbookKit for approval-gated runbooks. Flow: New-RunbookPlan (read-only discovery, writes plan-<id>.json with targets and a SHA256 hash), Approve-RunbookPlan (a different person approves the exact hash: two-person rule), Invoke-RunbookPlan (refuses if unapproved, edited after approval, or approval older than N hours; honours -WhatIf per target; stops after the first failure; writes a JSON-lines log), Undo-RunbookRun (reverses only what the log says was applied, newest first). Runbooks are .psd1 DATA that name a handler; handlers are reviewed code in Private/Handlers.ps1. First handler: StaleComputer (Get-ADComputer enabled and LastLogonDate older than N days, or never signed in when the runbook sets IncludeNeverSignedIn, because my lab's computer objects have never signed in; apply = Disable-ADAccount + description; undo = Enable-ADAccount). The runbook's SearchBase for this lab is OU=Workstations,DC=claude,DC=lab. MaxTargets in the runbook caps the blast radius. Show me the plan and the threat model: what could go wrong at each step and which guardrail stops it.
 
 Refine:
 
@@ -710,7 +710,7 @@ $plan = New-RunbookPlan -RunbookPath ./runbooks/Disable-StaleComputers.psd1 -Out
 Get-RunbookPlan -PlanPath $plan | Select-Object -ExpandProperty Targets
 ```
 
-Check the runbook's `SearchBase` is `OU=Workstations,DC=claude,DC=lab` first. No targets? Lower `InactiveDays` in the runbook, or ask Claude to list the computers in that OU with their `LastLogonDate`.
+Check the runbook's `SearchBase` is `OU=Workstations,DC=claude,DC=lab` first. No targets? Your lab's computers have never signed in, so `LastLogonDate` is empty: check the runbook has `IncludeNeverSignedIn = $true`, or ask Claude to list the computers in that OU with their `LastLogonDate`.
 
 Try to approve it yourself first: `Approve-RunbookPlan -PlanPath $plan`. It must refuse: you made the plan (two-person rule). Now the second person approves, in their own window:
 

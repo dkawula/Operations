@@ -8,6 +8,7 @@ $ErrorActionPreference = 'Continue'
 $ProgressPreference = 'SilentlyContinue'
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 $status = [ordered]@{ user = "$env:USERDOMAIN\$env:USERNAME"; time = (Get-Date).ToString('o') }
+try { Start-Transcript -Path "C:\ClassroomLab\logs\profile-$env:USERNAME.log" -Append | Out-Null } catch { }   # evidence if anything goes wrong
 $env:Path = [Environment]::GetEnvironmentVariable('Path', 'Machine') + ';' + [Environment]::GetEnvironmentVariable('Path', 'User')
 
 # 1. Claude Code
@@ -63,4 +64,5 @@ try {
 }
 catch { $status['Shortcut'] = 'FAILED: ' + $_.Exception.Message }
 
-try { $status | ConvertTo-Json | Set-Content -Path "C:\ClassroomLab\logs\profile-$env:USERNAME.json" -Encoding UTF8 } catch { }
+try { $status | ConvertTo-Json | Set-Content -Path "C:\ClassroomLab\logs\profile-$env:USERNAME.json" -Encoding UTF8 } catch { Write-Warning "Could not write the profile result: $($_.Exception.Message)" }
+try { Stop-Transcript | Out-Null } catch { }

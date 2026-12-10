@@ -4,8 +4,9 @@
     Name                 = 'Disable stale computer accounts'
     Handler              = 'StaleComputer'
     Parameters           = @{
-        InactiveDays = 90
-        SearchBase   = 'OU=Workstations,DC=claude,DC=lab'   # your lab's domain
+        InactiveDays         = 90
+        IncludeNeverSignedIn = $true    # lab computer objects have never signed in: count them as stale
+        SearchBase           = 'OU=Workstations,DC=claude,DC=lab'   # your lab's domain
     }
     MaxTargets           = 25        # blast radius: refuse to plan more than this
     ApprovalExpiresHours = 24        # an approved plan goes stale after this

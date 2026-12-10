@@ -20,9 +20,10 @@
 
     DcSize          = 'Standard_B2ms'             # 2 vCPU: Windows Server 2025 domain controller, no public IP
     DcImage         = 'MicrosoftWindowsServer:WindowsServer:2025-datacenter-azure-edition:latest'
+    DcLicenseType   = 'Windows_Server'            # Azure Hybrid Benefit: bring your own Windows Server licence (no Windows charge)
     JumpSize        = 'Standard_D4s_v5'           # 4 vCPU: Windows 11 jumpbox, where the students work
     JumpImage       = 'auto'                      # auto = newest win11-*-pro image in the region
-    JumpLicenseType = 'Windows_Client'            # Windows 11 in Azure needs eligible licensing (M365 / Windows E3/E5)
+    JumpLicenseType = 'Windows_Client'            # Hybrid / multi-tenant hosting rights for Windows 11 (M365 / Windows E3/E5)
 
     # Cloned into $HOME\Seminar on every jumpbox: Name|URL|commit (blank commit = default branch)
     Repos           = @(

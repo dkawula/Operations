@@ -104,6 +104,26 @@ Describe 'New-ClassroomLab' {
         $weak = ConvertTo-SecureString 'short' -AsPlainText -Force
         { New-ClassroomLab -ConfigPath $cfgPath -Lab lab01 -AdminPassword $weak -TypedSubscriptionName 'Training Lab Sub' -InformationAction SilentlyContinue } | Should -Throw '*12+ characters*'
     }
+    Context 're-run on a DC built before the patch-mode fix (live-run fix)' {
+        BeforeEach {
+            $script:patched = $false
+            Mock -ModuleName ClassroomLabKit Invoke-AzCli -ParameterFilter { ($Arguments -join ' ') -like 'vm boot-diagnostics enable*--name lab01-dc' } {
+                $script:calls.Add($Arguments -join ' ')
+                if (-not $script:patched) { throw "az vm boot-diagnostics enable failed (exit 1): ERROR: (InvalidParameter) 'PatchMode' must be set to 'AutomaticByPlatform' for resources created with Hotpatch-compatible images." }
+            }
+            Mock -ModuleName ClassroomLabKit Invoke-AzCli -ParameterFilter { ($Arguments -join ' ') -like 'vm update*' } {
+                $script:calls.Add($Arguments -join ' '); $script:patched = $true
+            }
+            $script:result = New-ClassroomLab -ConfigPath $cfgPath -Lab lab01 -AdminPassword $pw -TypedSubscriptionName 'Training Lab Sub' -InformationAction SilentlyContinue 6>$null
+        }
+        It 'sets patch mode AutomaticByPlatform on that DC only, then turns boot diagnostics on' {
+            $upd = @($calls | Where-Object { $_ -like 'vm update*' })
+            $upd.Count | Should -Be 1
+            $upd[0] | Should -Match '--resource-group rg-claudelab-lab01 --name lab01-dc --set .*patchMode=AutomaticByPlatform'
+            @($calls | Where-Object { $_ -like 'vm boot-diagnostics enable*--name lab01-dc' }).Count | Should -Be 2
+            $result.Status | Should -Be 'Ready'
+        }
+    }
     Context 'a full build of lab01 (mocked)' {
         BeforeEach {
             $script:result = New-ClassroomLab -ConfigPath $cfgPath -Lab lab01 -AdminPassword $pw -TypedSubscriptionName 'Training Lab Sub' -InformationAction SilentlyContinue
@@ -131,6 +151,16 @@ Describe 'New-ClassroomLab' {
         It 'builds Windows Server 2025 for the DC and the newest Windows 11 Pro for the jumpbox' {
             ($calls | Where-Object { $_ -like 'vm create*lab01-dc *' }) | Should -Match '2025-datacenter'
             ($calls | Where-Object { $_ -like 'vm create*lab01-jump *' }) | Should -Match 'windows-11:win11-25h2-pro'
+        }
+        It 'uses Azure Hybrid Benefit licensing on both VMs' {
+            ($calls | Where-Object { $_ -like 'vm create*lab01-dc *' }) | Should -Match '--license-type Windows_Server'
+            ($calls | Where-Object { $_ -like 'vm create*lab01-jump *' }) | Should -Match '--license-type Windows_Client'
+        }
+        It 'creates the DC with platform-managed patching (hotpatch image)' {
+            ($calls | Where-Object { $_ -like 'vm create*lab01-dc *' }) | Should -Match '--patch-mode AutomaticByPlatform'
+        }
+        It 'turns on boot diagnostics for both VMs' {
+            @($calls | Where-Object { $_ -like 'vm boot-diagnostics enable*' }).Count | Should -Be 2
         }
         It 'points the lab VNet DNS at its own DC' {
             ($calls | Where-Object { $_ -like 'network vnet update*' }) | Should -Match '--dns-servers 10\.101\.1\.10'
@@ -184,6 +214,39 @@ Describe 'Add-ClassroomLabAccess' {
     }
 }
 
+Describe 'Set-ClassroomLabInstructorIp' {
+    BeforeEach {
+        New-Calls
+        Mock -ModuleName ClassroomLabKit Invoke-AzCli {
+            $script:calls.Add($Arguments -join ' ')
+            switch -Wildcard ($Arguments -join ' ') {
+                'account show*' { return $script:labCtx }
+                'group exists*' { return $true }
+                'group show*' { return @{ tags = @{ createdBy = 'ClassroomLabKit'; purpose = 'training' } } }
+            }
+        }
+    }
+    It 'replaces only the instructor rule, with one /32, in every lab''s own NSG' {
+        Set-ClassroomLabInstructorIp -ConfigPath $cfgPath -IpAddress '198.51.100.77' 6>$null
+        $upd = @($calls | Where-Object { $_ -like 'network nsg rule update*' })
+        $upd.Count | Should -Be 6
+        foreach ($n in 0..5) { $upd | Where-Object { $_ -match "rg-claudelab-lab0$n --nsg-name nsg-lab0$n --name allow-rdp-instructor --source-address-prefixes 198\.51\.100\.77/32$" } | Should -Not -BeNullOrEmpty }
+        ($calls | Where-Object { $_ -like '*rule create*' -or $_ -like '*delete*' }) | Should -BeNullOrEmpty
+    }
+    It 'can target one lab' {
+        Set-ClassroomLabInstructorIp -ConfigPath $cfgPath -IpAddress '198.51.100.77' -Lab lab00 6>$null
+        @($calls | Where-Object { $_ -like 'network nsg rule update*' }).Count | Should -Be 1
+    }
+    It 'refuses anything that is not a single public IPv4 address' {
+        { Set-ClassroomLabInstructorIp -ConfigPath $cfgPath -IpAddress '0.0.0.0/0' } | Should -Throw '*not a public IPv4*'
+        { Set-ClassroomLabInstructorIp -ConfigPath $cfgPath -IpAddress '192.168.1.5' } | Should -Throw '*not a public IPv4*'
+    }
+    It 'changes nothing with -WhatIf' {
+        Set-ClassroomLabInstructorIp -ConfigPath $cfgPath -IpAddress '198.51.100.77' -WhatIf 6>$null
+        ($calls | Where-Object { $_ -like 'network nsg rule update*' }) | Should -BeNullOrEmpty
+    }
+}
+
 Describe 'Remove-ClassroomLab' {
     BeforeEach {
         New-Calls
@@ -225,5 +288,17 @@ Describe 'Guest scripts' {
         $t = Get-Content (Join-Path (Split-Path $PSScriptRoot -Parent) "guest\$_") -Raw
         $t | Should -Match 'Remove-Item -LiteralPath \$PSCommandPath'
         $t | Should -Not -Match 'Write-\w+ .*\$LabPassword|"\$LabPassword"'
+    }
+    It 'puts claude on PATH in every PowerShell window, even one opened before the install (live-run fix)' {
+        $t = Get-Content (Join-Path (Split-Path $PSScriptRoot -Parent) 'guest\Install-JumpboxTools.ps1') -Raw
+        $t | Should -Match ([regex]::Escape('C:\Program Files\PowerShell\7\profile.ps1'))
+        $t | Should -Match ([regex]::Escape('WindowsPowerShell\v1.0\profile.ps1'))
+        $t | Should -Match ([regex]::Escape("Join-Path `$HOME '.local\bin'"))
+    }
+    It 'installs PowerShell from the 7.6 LTS MSI and reads JSON lists the 5.1-safe way (live-run fixes)' {
+        $t = Get-Content (Join-Path (Split-Path $PSScriptRoot -Parent) 'guest\Install-JumpboxTools.ps1') -Raw
+        $t | Should -Match "tag_name -like 'v7\.6\.\*'"
+        $t | Should -Match '\$index = Invoke-RestMethod'
+        $t | Should -Not -Match 'Invoke-RestMethod[^\r\n]*\| Where-Object'
     }
 }

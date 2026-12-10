@@ -3,6 +3,8 @@
 Every student in this seminar works in their **own** Azure lab. This kit built all six of them, and it is here for you to read
 (Lab 10), test, and reuse.
 
+**How it was really built:** [BUILD-LOG.md](BUILD-LOG.md) is the honest record of building and running this kit with Claude Code the night before class: the prompts as typed, every failure, its root cause and the fix, including the guess the instructor rejected. Read it before Lab 10.
+
 ```
   Instructor IP ─┐                       rg-claudelab-lab03   (one resource group per lab, tagged createdBy=ClassroomLabKit)
   Student 3 IP ──┼─ RDP 3389 only ──▶  ┌───────────────────────────────────────────────────────────────┐
@@ -22,7 +24,7 @@ class; it is asked for at build time and never stored in this kit.
 Claude Code (official native installer, per user), PowerShell 7, Git, VS Code, Node.js LTS, Python 3.12, Azure CLI, Pester 5.6.1,
 PSScriptAnalyzer, RSAT Active Directory PowerShell. The seminar repos are cloned into `$HOME\Seminar` (`Hyper-V` and `Operations`
 on a branch called `workshop` at the pinned commits, and `Kit`). A **Seminar** shortcut on the desktop opens PowerShell 7 there.
-The domain has OUs `Lab Users` (20 fictional people), `Groups`, `Workstations` (12 computer objects; WS-001 to WS-006 look stale)
+The domain has OUs `Lab Users` (20 fictional people), `Groups`, `Workstations` (12 computer objects, WS-001 to WS-012, that have never signed in: Lab 8's runbook counts them as stale)
 and `Servers`. Setup logs are in `C:\ClassroomLab\logs` on each VM.
 
 ## The rails
@@ -34,8 +36,11 @@ and `Servers`. Setup logs are in `C:\ClassroomLab\logs` on each VM.
 | Password asked twice, checked for Azure's rules, never stored, never printed (`--admin-password ****` in -Verbose) | `New-ClassroomLab`, `Format-AzArgument` |
 | One resource group per lab, `rg-claudelab-labNN`; never builds into a group the kit didn't create | `Get-ClassroomLabPlan`, `Assert-ClassroomLabFence` |
 | One VNet per lab, private range, never peered | `Build-ClassroomLabInstance` (a test checks no az command mentions peering) |
-| RDP only from /32 addresses: the instructor's (auto-detected) and that student's | `Build-ClassroomLabInstance`, `Add-ClassroomLabAccess` |
+| RDP only from /32 addresses: the instructor's (auto-detected) and that student's | `Build-ClassroomLabInstance`, `Add-ClassroomLabAccess`, `Set-ClassroomLabInstructorIp` |
 | The DC has no public IP | `Build-ClassroomLabInstance` |
+| Boot diagnostics on (managed storage): console screenshot + serial log for every VM | `Build-ClassroomLabInstance` |
+| Progress you can read: START / WAIT / DONE lines per lab with expected and actual time, in colour, also in `logs\<lab>.log` | `Write-LabLog` |
+| Azure Hybrid Benefit: DC `--license-type Windows_Server`, jumpbox `Windows_Client` (`DcLicenseType`, `JumpLicenseType` in the config) | `Build-ClassroomLabInstance` |
 | No auto-shutdown (the labs stay up for the two days; the instructor deletes them after) | by design |
 | Guest configuration with `az vm run-command`, script passed as `@file`, values single-quoted so `$` survives, copy deleted | `Invoke-ClassroomGuestScript` |
 | Every step checks what exists first: run it again to finish or repair a lab | `Build-ClassroomLabInstance` |
@@ -56,14 +61,15 @@ New-ClassroomLab -ConfigPath .\config\ClassroomLab.psd1                    # all
 
 Get-ClassroomLabStatus -ConfigPath .\config\ClassroomLab.psd1 -RdpFolder .\rdp | Format-Table   # IPs + labNN.rdp files
 Add-ClassroomLabAccess -ConfigPath .\config\ClassroomLab.psd1 -Lab lab03 -IpAddress 203.0.113.7  # a student's IP
+Set-ClassroomLabInstructorIp -ConfigPath .\config\ClassroomLab.psd1 -IpAddress 203.0.113.9  # YOUR IP changed (VPN, Global Secure Access): every lab
 New-ClassroomLab -ConfigPath .\config\ClassroomLab.psd1 -Lab lab03         # finish or repair one lab
 
 Remove-ClassroomLab -ConfigPath .\config\ClassroomLab.psd1 -All            # end of Day 2: type DELETE 6 LABS
 ```
 
 Needs PowerShell 7 and the Azure CLI on your PC, the public seminar repo pushed (the jumpboxes clone it), and about 36 vCPUs of
-quota in the region (it checks and warns). Windows 11 in Azure needs eligible licensing (`JumpLicenseType`); if you don't have it,
-set `JumpImage` to the Server 2025 image in the config. Billable while it runs: delete it when the class is over.
+quota in the region (it checks and warns). Both VMs use Azure Hybrid Benefit (your own Windows Server and Windows 11 licensing). To pay Azure for Windows instead,
+set `DcLicenseType = ''` in the config (and for the jumpbox, `JumpImage` to the Server 2025 image). Billable while it runs: delete it when the class is over.
 
 ## Run the tests (no Azure needed)
 
