@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Web Farm Realtime Reporting</title>
+<style>
+:root{
+  color-scheme:light;
+  --surface-1:#ffffff; --surface-2:#f6f6f6; --surface-3:#ececec; --border:#dddddd; --grid:#e8e8e8;
+  --text-primary:#191919; --text-secondary:#666666; --accent:#257de0;
+  --sev-critical:#dc3c3d; --sev-high:#f18a59; --sev-medium:#fbb315; --sev-low:#257de0; --sev-info:#b4b4b4;
+  --good:#0aac23; --warning:#fbb315; --serious:#f18a59; --critical:#dc3c3d; --unknown:#9c9c9c;
+  --add-bg:#e6f6e8; --rem-bg:#fdeaea; --land:#e4e7ec; --land-line:#ffffff; --sea:#f6f8fb;
+}
+@media (prefers-color-scheme: dark){
+  :root:where(:not([data-theme="light"])){
+    color-scheme:dark;
+    --surface-1:#191919; --surface-2:#222222; --surface-3:#2d2d2d; --border:#3a3a3a; --grid:#2e2e2e;
+    --text-primary:#efefef; --text-secondary:#9c9c9c; --accent:#338ced;
+    --sev-low:#338ced; --sev-info:#6b6b6b; --unknown:#7a7a7a; --add-bg:#16301b; --rem-bg:#3a1a1a; --land:#2f3338; --land-line:#1e2023; --sea:#1d1f22;
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --surface-1:#191919; --surface-2:#222222; --surface-3:#2d2d2d; --border:#3a3a3a; --grid:#2e2e2e;
+  --text-primary:#efefef; --text-secondary:#9c9c9c; --accent:#338ced;
+  --sev-low:#338ced; --sev-info:#6b6b6b; --unknown:#7a7a7a; --add-bg:#16301b; --rem-bg:#3a1a1a; --land:#2f3338; --land-line:#1e2023; --sea:#1d1f22;
+}
+*{box-sizing:border-box}
+body{margin:0;font:13px/1.45 "Segoe UI",system-ui,-apple-system,sans-serif;background:var(--surface-1);color:var(--text-primary)}
+header{display:flex;align-items:center;gap:16px;padding:10px 18px;border-bottom:1px solid var(--border);background:var(--surface-2);position:sticky;top:0;z-index:20}
+header h1{font-size:16px;margin:0;font-weight:600}
+header .sub{color:var(--text-secondary);font-size:12px}
+header .spacer{flex:1}
+nav{display:flex;gap:2px;padding:0 18px;border-bottom:1px solid var(--border);background:var(--surface-2);position:sticky;top:49px;z-index:19;overflow-x:auto}
+nav button{border:0;background:none;color:var(--text-secondary);padding:9px 14px;font:inherit;cursor:pointer;border-bottom:2px solid transparent;white-space:nowrap}
+nav button.active{color:var(--text-primary);border-bottom-color:var(--accent);font-weight:600}
+nav button .cnt{display:inline-block;min-width:18px;padding:0 5px;margin-left:5px;border-radius:9px;background:var(--critical);color:#fff;font-size:11px;font-weight:600;text-align:center}
+main{padding:16px 18px}
+section.tab{display:none} section.tab.active{display:block}
+.btn{border:1px solid var(--border);background:var(--surface-1);color:var(--text-primary);padding:5px 10px;border-radius:6px;font:inherit;cursor:pointer}
+.btn:hover{background:var(--surface-3)} .btn.pri{background:var(--accent);border-color:var(--accent);color:#fff} .btn.pri:hover{filter:brightness(1.08)}
+.btn.fix{border-color:var(--good);color:var(--good);font-weight:600;padding:3px 10px} .btn.fix:hover{background:var(--good);color:#fff}
+.btn:disabled{opacity:.5;cursor:default}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.filters{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+.filters input,.filters select{border:1px solid var(--border);background:var(--surface-1);color:var(--text-primary);padding:5px 8px;border-radius:6px;font:inherit}
+.filters label{color:var(--text-secondary);font-size:12px;display:flex;gap:4px;align-items:center}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;margin-bottom:16px}
+.tile{border:1px solid var(--border);border-radius:8px;padding:10px 12px;background:var(--surface-1);cursor:pointer}
+.tile:hover{border-color:var(--accent)}
+.tile .k{color:var(--text-secondary);font-size:12px}
+.tile .v{font-size:26px;font-weight:600;line-height:1.2}
+.tile .s{color:var(--text-secondary);font-size:11px}
+.card{border:1px solid var(--border);border-radius:8px;padding:12px;margin-bottom:16px;background:var(--surface-1)}
+.card h3{margin:0 0 8px;font-size:14px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px} @media(max-width:1100px){.grid2{grid-template-columns:1fr}}
+table{border-collapse:collapse;width:100%}
+th,td{text-align:left;padding:5px 8px;border-bottom:1px solid var(--grid);vertical-align:top}
+th{font-weight:600;color:var(--text-secondary);font-size:12px;position:sticky;top:0;background:var(--surface-1);white-space:nowrap}
+tr.click{cursor:pointer} tr.click:hover td{background:var(--surface-2)}
+td.n{text-align:right;font-variant-numeric:tabular-nums}
+.muted{color:var(--text-secondary)} .small{font-size:11px} .mono{font-family:Consolas,"Cascadia Mono",monospace;font-size:12px}
+.dn{color:var(--text-secondary);font-size:11px;word-break:break-all}
+.sev{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.sev i{width:9px;height:9px;border-radius:2px;display:inline-block}
+.pill{display:inline-block;padding:0 7px;border-radius:10px;border:1px solid var(--border);font-size:11px;white-space:nowrap;margin:1px 2px 1px 0}
+.pill.bad{border-color:var(--critical);color:var(--critical);font-weight:600}.pill.ok{border-color:var(--good);color:var(--good)}.pill.warn{border-color:var(--serious);color:var(--serious)}
+.st{display:inline-flex;gap:5px;align-items:center;white-space:nowrap}
+.st b{display:inline-flex;width:16px;height:16px;border-radius:50%;align-items:center;justify-content:center;color:#fff;font-size:11px}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(820px,96vw);background:var(--surface-1);border-left:1px solid var(--border);box-shadow:-8px 0 24px rgba(0,0,0,.15);z-index:50;overflow:auto;padding:16px 18px;display:none}
+.drawer.open{display:block}
+.drawer h2{margin:0 0 4px;font-size:17px}
+.kv{display:grid;grid-template-columns:140px 1fr;gap:3px 10px;margin:10px 0}
+.kv div:nth-child(odd){color:var(--text-secondary)}
+.add{background:var(--add-bg)} .rem{background:var(--rem-bg)}
+.val{font-family:Consolas,"Cascadia Mono",monospace;font-size:12px;word-break:break-all;white-space:pre-wrap}
+.diff{border:1px solid var(--border);border-radius:6px;overflow:auto;max-height:60vh;font:12px/1.5 Consolas,"Cascadia Mono",monospace}
+.diff div{white-space:pre-wrap;word-break:break-all;padding:0 8px 0 46px;position:relative}
+.diff div span{position:absolute;left:0;width:40px;text-align:right;color:var(--text-secondary);user-select:none}
+.diff .a{background:var(--add-bg)}.diff .r{background:var(--rem-bg)}.diff .gap{color:var(--text-secondary);background:var(--surface-2);text-align:center;padding:2px}
+.tip{position:fixed;pointer-events:none;background:var(--surface-1);border:1px solid var(--border);border-radius:6px;padding:6px 9px;font-size:12px;box-shadow:0 4px 14px rgba(0,0,0,.15);z-index:60;display:none;max-width:380px}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--text-secondary);margin:4px 0 8px}
+.legend span{display:inline-flex;gap:5px;align-items:center}
+.legend i{width:10px;height:10px;border-radius:50%;display:inline-block}
+.banner{padding:8px 12px;border-radius:6px;margin-bottom:12px;border:1px solid var(--critical);color:var(--text-primary);background:var(--rem-bg)}
+.banner.info{border-color:var(--accent);background:var(--surface-2)}
+.scroll{overflow:auto;max-height:70vh}
+.more{margin:10px 0;text-align:center}
+.sites{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;margin-bottom:16px}
+.site{border:1px solid var(--border);border-radius:8px;padding:12px;cursor:pointer;display:grid;grid-template-columns:64px 1fr;gap:12px;align-items:center}
+.site:hover{border-color:var(--accent)}
+.site h4{margin:0;font-size:14px}.site .h{color:var(--text-secondary);font-size:11px;word-break:break-all}
+.ring{width:64px;height:64px}
+.ring text{font:600 15px "Segoe UI",sans-serif;fill:var(--text-primary)}
+.bar{height:8px;background:var(--surface-3);border-radius:4px;overflow:hidden;min-width:60px}.bar i{display:block;height:100%;background:var(--accent)}
+.chart{width:100%;height:160px;display:block}
+.chart text{font:10px "Segoe UI",sans-serif;fill:var(--text-secondary)}
+.mapwrap{display:grid;grid-template-columns:1fr 380px;gap:12px} @media(max-width:1200px){.mapwrap{grid-template-columns:1fr}}
+#world{width:100%;height:66vh;border:1px solid var(--border);border-radius:8px;background:var(--sea);cursor:grab;touch-action:none;display:block}
+#world .land{fill:var(--land);stroke:var(--land-line);stroke-width:.6;vector-effect:non-scaling-stroke}
+#world .arc{fill:none;stroke-width:1.3;vector-effect:non-scaling-stroke;stroke-dasharray:4 6;animation:dash 1.4s linear infinite;opacity:.75}
+#world .bub{stroke:#fff;stroke-width:1;vector-effect:non-scaling-stroke;cursor:pointer;opacity:.85}
+#world .bub:hover{opacity:1}
+#world .pulse{fill:none;stroke-width:1.5;vector-effect:non-scaling-stroke;animation:pulse 2.4s ease-out infinite;transform-box:fill-box;transform-origin:center}
+#world .farm{fill:var(--accent);stroke:#fff;stroke-width:2;vector-effect:non-scaling-stroke}
+#world text{font:600 11px "Segoe UI",sans-serif;fill:var(--text-primary);paint-order:stroke;stroke:var(--sea);stroke-width:3px;vector-effect:non-scaling-stroke}
+@keyframes dash{to{stroke-dashoffset:-20}}
+@keyframes pulse{0%{transform:scale(.6);opacity:.9}100%{transform:scale(2.6);opacity:0}}
+#mapSide{border:1px solid var(--border);border-radius:8px;padding:12px;height:66vh;overflow:auto}
+#mapSide h3{margin:12px 0 6px;font-size:13px}#mapSide h3:first-child{margin-top:0}
+.hbars div{display:grid;grid-template-columns:minmax(0,1fr) 90px 40px;gap:8px;align-items:center;padding:2px 0;font-size:12px}
+.hbars span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hbars em{font-style:normal;text-align:right;font-variant-numeric:tabular-nums}
+details.fd summary{cursor:pointer;color:var(--accent);font-size:12px}
+.matrix td,.matrix th{border:1px solid var(--grid)}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Web Farm Realtime Reporting</h1>
+    <div class="sub" id="hdrSub"></div>
+  </div>
+  <div class="spacer"></div>
+  <span id="hdrStatus" class="small"></span>
+  <button class="btn" id="collectBtn" style="display:none">Collect now</button>
+  <label class="small muted"><input type="checkbox" id="autoRefresh"> Auto-refresh</label>
+  <button class="btn" id="themeBtn" title="Theme">Theme: auto</button>
+</header>
+<nav id="tabs">
+  <button data-tab="overview">Overview</button>
+  <button data-tab="compliance">Compliance &amp; health checks</button>
+  <button data-tab="changes">Changes</button>
+  <button data-tab="drift">Drift</button>
+  <button data-tab="connections">Connections map</button>
+  <button data-tab="health">Node health</button>
+  <button data-tab="releases">Releases &amp; remediation</button>
+</nav>
+<main>
+  <div id="banner"></div>
+  <section class="tab" id="tab-overview"></section>
+
+  <section class="tab" id="tab-compliance">
+    <div class="filters">
+      <input id="cText" placeholder="Search rule, site, detail..." size="30">
+      <label>Status <select id="cStatus"><option value="bad" selected>Failing + warnings</option><option value="">All</option><option>Fail</option><option>Warn</option><option>Pass</option><option>NA</option></select></label>
+      <label>Category <select id="cCat"><option value="">All</option><option>Security</option><option>Health</option></select></label>
+      <label>Severity <select id="cSev"><option value="">All</option><option>High</option><option>Medium</option><option>Low</option></select></label>
+      <label>Target <select id="cTarget"><option value="">All</option></select></label>
+      <button class="btn" id="cClear">Clear</button>
+      <button class="btn pri" id="fixAll">Fix all auto-fixable</button>
+      <button class="btn" id="cCsv">Export CSV</button>
+      <span class="muted small" id="cCount"></span>
+    </div>
+    <div class="sites" id="scoreCards"></div>
+    <div class="scroll"><table id="cTable"></table></div>
+  </section>
+
+  <section class="tab" id="tab-changes">
+    <div class="filters">
+      <input id="fText" placeholder="Search site, file, setting, value, who..." size="34">
+      <label>Min severity <select id="fSev"><option>Low</option><option>Medium</option><option>High</option><option>Critical</option></select></label>
+      <label>Kind <select id="fKind"><option value="">All</option><option>File</option><option>Site</option><option>AppPool</option><option>Server</option></select></label>
+      <label>Object <select id="fObj"><option value="">All</option></select></label>
+      <label>Server <select id="fSrv"><option value="">All</option></select></label>
+      <label><input type="checkbox" id="fUnpl"> Unplanned only</label>
+      <button class="btn" id="fClear">Clear</button>
+      <button class="btn" id="fCsv">Export CSV</button>
+      <span class="muted small" id="fCount"></span>
+    </div>
+    <div class="scroll"><table id="chgTable"></table></div>
+    <div class="more"><button class="btn" id="chgMore">Show more</button></div>
+  </section>
+
+  <section class="tab" id="tab-drift"></section>
+
+  <section class="tab" id="tab-connections">
+    <div class="filters">
+      <label>Window <select id="mWin"><option value="1">Last hour</option><option value="24" selected>Last 24 hours</option><option value="168">Last 7 days</option></select></label>
+      <label>Site <select id="mSite"><option value="">All sites</option></select></label>
+      <label><input type="checkbox" id="mSusp"> Suspicious only</label>
+      <label><input type="checkbox" id="mArcs" checked> Connection arcs</label>
+      <button class="btn" id="mFit">Fit</button>
+      <span class="muted small" id="mCount"></span>
+    </div>
+    <div class="legend"><span><i style="background:var(--accent)"></i>Normal traffic</span><span><i style="background:var(--critical)"></i>Mostly suspicious (scanners, probes, auth failures)</span><span><i style="background:var(--good)"></i>Web farm</span><span>Bubble size = requests</span></div>
+    <div class="mapwrap"><svg id="world" xmlns="http://www.w3.org/2000/svg"></svg><div id="mapSide"></div></div>
+    <div class="card" style="margin-top:16px"><h3>Requests</h3>
+      <div class="filters"><input id="rText" placeholder="Filter IP, city, path, user agent..." size="34"><span class="muted small" id="rCount"></span></div>
+      <div class="scroll" style="max-height:50vh"><table id="reqTable"></table></div></div>
+  </section>
+
+  <section class="tab" id="tab-health"></section>
+  <section class="tab" id="tab-releases"></section>
+</main>
+<div class="drawer" id="drawer"></div>
+<div class="tip" id="tip"></div>
+
+<script>
+const META=__META__, L=__LATEST__, CHG=__CHANGES__, EVT=__EVENTS__, REM=__REMED__, REL=__RELEASES__, TRF=__TRAFFIC__, WORLD=__WORLD__;
+const APP=window.wfApp||null;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const SEVS=['Info','Low','Medium','High','Critical'];
+const sevVar=s=>`var(--sev-${String(s||'info').toLowerCase()})`;
+const sev=s=>`<span class="sev"><i style="background:${sevVar(s)}"></i>${esc(s)}</span>`;
+const ST={Pass:['var(--good)','✓'],Fail:['var(--critical)','✕'],Warn:['var(--serious)','!'],NA:['var(--unknown)','–']};
+const stat=s=>{const x=ST[s]||ST.NA;return`<span class="st"><b style="background:${x[0]}">${x[1]}</b>${esc(s==='NA'?'N/A':s)}</span>`};
+const lt=t=>t?new Date(t).toLocaleString([], {month:'short',day:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit'}):'';
+const ago=t=>{if(!t)return'';const m=(Date.parse(META.Generated)-Date.parse(t))/60000;return m<1?'just now':m<60?`${Math.round(m)} min ago`:m<1440?`${Math.round(m/60)} h ago`:`${Math.round(m/1440)} d ago`};
+const now=Date.parse(META.Generated);
+const nodes=L.Nodes||[], online=nodes.filter(n=>n.Status==='Online');
+const findings=L.Findings||[];
+const unplanned=CHG.filter(c=>!c.Planned);
+const in24=c=>now-Date.parse(c.T)<864e5;
+const tip=$('tip');
+function showTip(e,html){tip.innerHTML=html;tip.style.display='block';const r=tip.getBoundingClientRect();tip.style.left=Math.min(innerWidth-r.width-8,e.clientX+14)+'px';tip.style.top=Math.min(innerHeight-r.height-8,e.clientY+14)+'px'}
+function hideTip(){tip.style.display='none'}
+function csv(rows,name){const t=rows.map(r=>r.map(x=>'"'+String(x??'').replace(/"/g,'""')+'"').join(',')).join('\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/csv'}));a.download=name;a.click()}
+function ring(score,size=64){const r=size/2-6,c=2*Math.PI*r,col=score>=90?'var(--good)':score>=70?'var(--warning)':'var(--critical)';
+  return`<svg class="ring" viewBox="0 0 ${size} ${size}" width="${size}" height="${size}" role="img" aria-label="Score ${score}%"><circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="var(--surface-3)" stroke-width="7"/><circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="${col}" stroke-width="7" stroke-linecap="round" stroke-dasharray="${c*score/100} ${c}" transform="rotate(-90 ${size/2} ${size/2})"/><text x="50%" y="54%" text-anchor="middle" dominant-baseline="middle">${score}%</text></svg>`}
+
+// ---------------------------------------------------------------- tabs / theme / header
+const tabs=[...document.querySelectorAll('#tabs button')];
+function show(t){tabs.forEach(b=>b.classList.toggle('active',b.dataset.tab===t));document.querySelectorAll('section.tab').forEach(s=>s.classList.toggle('active',s.id==='tab-'+t));try{localStorage.setItem('wf.tab',t)}catch{} if(t==='connections')requestAnimationFrame(drawMap)}
+tabs.forEach(b=>b.onclick=()=>show(b.dataset.tab));
+const themes=['auto','light','dark'];let theme='auto';try{theme=localStorage.getItem('wf.theme')||'auto'}catch{}
+function applyTheme(){if(theme==='auto')document.documentElement.removeAttribute('data-theme');else document.documentElement.dataset.theme=theme;$('themeBtn').textContent='Theme: '+theme}
+$('themeBtn').onclick=()=>{theme=themes[(themes.indexOf(theme)+1)%3];try{localStorage.setItem('wf.theme',theme)}catch{}applyTheme()};applyTheme();
+$('autoRefresh').checked=(()=>{try{return localStorage.getItem('wf.auto')!=='0'}catch{return true}})();
+$('autoRefresh').onchange=e=>{try{localStorage.setItem('wf.auto',e.target.checked?'1':'0')}catch{}};
+setInterval(()=>{if($('autoRefresh').checked&&!document.querySelector('.drawer.open'))location.reload()},60000);
+if(APP){$('collectBtn').style.display='';$('collectBtn').onclick=()=>{$('collectBtn').disabled=true;$('collectBtn').textContent='Collecting…';APP.collect()}}
+$('hdrSub').textContent=`${(L.Servers||[]).join(', ')} · ${online.reduce((a,n)=>a+(n.Sites||[]).length,0)} sites · updated ${lt(META.Generated)} · collector every ${META.Interval} min · history ${META.Days} days`;
+const stale=(Date.now()-now)/60000>Math.max(15,META.Interval*3);
+$('hdrStatus').innerHTML=stale?`<span class="pill bad">Data is ${ago(META.Generated).replace(' ago','')} old</span>`:`<span class="pill ok">Live</span>`;
+const failN=findings.filter(f=>f.Status==='Fail').length;
+if(failN)tabs[1].insertAdjacentHTML('beforeend',`<span class="cnt">${failN}</span>`);
+const unpl24=unplanned.filter(in24);if(unpl24.length)tabs[2].insertAdjacentHTML('beforeend',`<span class="cnt">${unpl24.length}</span>`);
+
+// ---------------------------------------------------------------- overview
+function siteScore(n,s){return s.Score??100}
+function overview(){
+  const sites=online.flatMap(n=>(n.Sites||[]).filter(s=>s.Name!=='Default Web Site').map(s=>({n,s})));
+  const probes=online.flatMap(n=>n.Probes||[]);const up=probes.filter(p=>(p.Status>=200&&p.Status<400)||p.Status===401).length;
+  const drift=(L.Drift||[]).filter(d=>!d.Volatile).length+(L.NodeDrift||[]).length;
+  const req24=(TRF.Requests||[]).filter(r=>now-Date.parse(r.T)<864e5),susp=req24.filter(r=>r.Susp);
+  const crit=unpl24.filter(c=>['High','Critical'].includes(c.Sev));
+  let ban='';
+  if(crit.length)ban+=`<div class="banner"><b>${crit.length} unplanned High/Critical change${crit.length>1?'s':''} in the last 24 hours</b> outside any release window — ${crit.slice(0,3).map(c=>esc(`${c.Object} ${c.Item}`)).join(', ')}${crit.length>3?'…':''}. <a href="#" data-go="changes">Review</a></div>`;
+  if(L.OpenRelease)ban+=`<div class="banner info">Release window <b>${esc(L.OpenRelease.Name)}</b> is open until ${lt(L.OpenRelease.End)} (opened by ${esc(L.OpenRelease.By)}). Changes detected now are tagged as planned.</div>`;
+  $('banner').innerHTML=ban;
+  const tiles=[
+    ['Compliance score',`${L.Score}%`,`${failN} failing check${failN!==1?'s':''}`,'compliance',L.Score>=90?'var(--good)':L.Score>=70?'var(--warning)':'var(--critical)'],
+    ['Unplanned changes (24h)',unpl24.length,`${CHG.filter(in24).length} changes in total`,'changes',unpl24.length?'var(--critical)':''],
+    ['Drift',drift,L.Golden?`vs golden ${lt(L.Golden.Approved)}`:'no golden baseline','drift',drift?'var(--serious)':''],
+    ['Bindings responding',`${up}/${probes.length}`,'probed on each node','health',up<probes.length?'var(--critical)':''],
+    ['Nodes online',`${online.length}/${nodes.length}`,nodes.filter(n=>n.Status!=='Online').map(n=>n.Name).join(', ')||'all reachable','health',online.length<nodes.length?'var(--critical)':''],
+    ['Requests (24h)',req24.length.toLocaleString(),`${susp.length} suspicious from ${new Set(req24.map(r=>r.Country)).size} countries`,'connections',''],
+    ['Remediations',REM.length,REM.length?`last ${ago(REM[0].T)}`:'none yet','releases','']];
+  let h=`<div class="tiles">${tiles.map(t=>`<div class="tile" data-go="${t[3]}"><div class="k">${t[0]}</div><div class="v" style="color:${t[4]||'inherit'}">${esc(t[1])}</div><div class="s">${esc(t[2])}</div></div>`).join('')}</div>`;
+  h+=`<div class="sites">${sites.map(({n,s})=>{const ps=(n.Probes||[]).filter(p=>p.Site===s.Name),bad=ps.filter(p=>!((p.Status>=200&&p.Status<400)||p.Status===401));const fails=findings.filter(f=>f.Server===n.Name&&(f.Target===s.Name||(f.Site||'').split(', ').includes(s.Name))&&f.Status==='Fail').length;const ch=CHG.filter(c=>in24(c)&&c.Object===s.Name).length;
+    return`<div class="site" data-site="${esc(s.Name)}">${ring(siteScore(n,s))}<div><h4>${esc(s.Name)}</h4><div class="h">${esc([...new Set((s.Bindings||[]).map(b=>b.Host).filter(Boolean))].join(', '))}</div>
+    <div style="margin-top:6px">${s.State==='Started'?'<span class="pill ok">Started</span>':`<span class="pill bad">${esc(s.State)}</span>`}${bad.length?`<span class="pill bad">${bad.length} binding${bad.length>1?'s':''} down</span>`:`<span class="pill ok">${ps.length} bindings up</span>`}${fails?`<span class="pill bad">${fails} failing</span>`:''}${ch?`<span class="pill warn">${ch} change${ch>1?'s':''} 24h</span>`:''}</div>
+    <div class="small muted" style="margin-top:4px">${esc(n.Name)} · ${s.Files} files · ${esc((s.Apps||[]).map(a=>a.Pool).join(', '))}</div></div></div>`}).join('')}</div>`;
+  h+=`<div class="grid2"><div class="card"><h3>Changes per hour (last 48h) — <span style="color:var(--critical)">unplanned</span> vs <span style="color:var(--accent)">planned / remediation</span></h3><svg class="chart" id="chgChart"></svg></div>
+    <div class="card"><h3>Latest unplanned changes</h3>${unplanned.length?`<table>${unplanned.slice(0,8).map(c=>`<tr class="click" data-chg="${c.Id}"><td class="small muted">${ago(c.T)}</td><td>${sev(c.Sev)}</td><td><b>${esc(c.Object)}</b> <span class="muted">${esc(c.Item)}</span></td><td class="small">${esc(c.Who||'unknown')}</td></tr>`).join('')}</table>`:'<p class="muted">None. Every change in the window was inside a release or was a remediation.</p>'}</div></div>`;
+  h+=`<div class="grid2"><div class="card"><h3>Top failing checks</h3>${topFails()}</div><div class="card"><h3>Golden baseline</h3>${L.Golden?`<div class="kv"><div>Approved</div><div>${lt(L.Golden.Approved)} (${ago(L.Golden.Approved)})</div><div>By</div><div>${esc(L.Golden.By)}</div><div>Source node</div><div>${esc(L.Golden.From)}</div><div>Note</div><div>${esc(L.Golden.Note)}</div><div>Drift now</div><div>${drift} item(s)</div></div>`:'<p class="muted">No golden baseline yet.</p>'}
+    <p class="small muted">Approve a new baseline after a successful release: <span class="mono">.\\Invoke-WebFarmTracker.ps1 -ApproveBaseline</span></p></div></div>`;
+  $('tab-overview').innerHTML=h;
+  hourChart($('chgChart'));
+}
+function topFails(){const f=findings.filter(x=>x.Status==='Fail').sort((a,b)=>['High','Medium','Low'].indexOf(a.Sev)-['High','Medium','Low'].indexOf(b.Sev)).slice(0,8);
+  return f.length?`<table>${f.map(x=>`<tr><td>${sev(x.Sev)}</td><td><b>${esc(x.Title)}</b><div class="dn">${esc(x.Server)} · ${esc(x.Target)} — ${esc(x.Detail)}</div></td><td>${x.Fixable?fixBtn(x):''}</td></tr>`).join('')}</table>`:'<p class="muted">All checks pass.</p>'}
+function hourChart(svg){const W=svg.clientWidth,H=svg.clientHeight;if(!W)return;const n=48,a=Array(n).fill(0),b=Array(n).fill(0);
+  for(const c of CHG){const i=Math.floor((now-Date.parse(c.T))/3600e3);if(i>=0&&i<n){if(c.Planned)b[n-1-i]++;else a[n-1-i]++}}
+  const mx=Math.max(1,...a.map((v,i)=>v+b[i])),pl=30,pb=18,bw=(W-pl-4)/n;let g='';
+  for(const f of[0,.5,1]){const y=H-pb-(H-pb-8)*f;g+=`<line x1="${pl}" x2="${W}" y1="${y}" y2="${y}" stroke="var(--grid)"/><text x="${pl-5}" y="${y+3}" text-anchor="end">${Math.round(mx*f)}</text>`}
+  for(let i=0;i<n;i++){const hb=(H-pb-8)*b[i]/mx,ha=(H-pb-8)*a[i]/mx;if(b[i])g+=`<rect x="${pl+i*bw+1}" y="${H-pb-hb}" width="${Math.max(1,bw-2)}" height="${hb}" fill="var(--accent)" data-t="${b[i]} planned"/>`;if(a[i])g+=`<rect x="${pl+i*bw+1}" y="${H-pb-hb-ha}" width="${Math.max(1,bw-2)}" height="${ha}" fill="var(--critical)" data-t="${a[i]} unplanned"/>`}
+  for(let i=0;i<n;i+=8){const t=new Date(now-(n-1-i)*3600e3);g+=`<text x="${pl+i*bw}" y="${H-4}">${t.getHours()}:00</text>`}
+  svg.innerHTML=g;svg.onmousemove=e=>{const t=e.target.dataset&&e.target.dataset.t;t?showTip(e,t):hideTip()};svg.onmouseleave=hideTip}
+document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g){e.preventDefault();show(g.dataset.go)}
+  const s=e.target.closest('.site[data-site]');if(s){$('cTarget').value=s.dataset.site;show('compliance');renderCompliance()}
+  const c=e.target.closest('[data-chg]');if(c)openChange(c.dataset.chg);
+  const fx=e.target.closest('[data-fix]');if(fx){e.stopPropagation();doFix(JSON.parse(fx.dataset.fix),fx)}});
+
+// ---------------------------------------------------------------- compliance
+function fixBtn(f){const d=esc(JSON.stringify({rule:f.Rule,server:f.Server,target:f.Scope==='Server'?'':f.Target,title:f.Title,cmd:f.Command}));
+  return`<button class="btn fix" data-fix="${d}" title="${esc(f.Command)}">${APP?'Fix':'Copy fix'}</button>`}
+async function doFix(f,btn){
+  if(APP){btn.disabled=true;btn.textContent='Fixing…';const r=await APP.fix(f);btn.textContent=r&&r.ok?'Done':r&&r.cancelled?'Fix':'Failed';btn.disabled=!!(r&&r.ok);if(r&&r.cancelled)btn.disabled=false;return}
+  try{await navigator.clipboard.writeText(f.cmd);btn.textContent='Copied'}catch{btn.textContent='Copy blocked'}setTimeout(()=>btn.textContent='Copy fix',1800)}
+$('fixAll').onclick=async e=>{const t=filteredFindings().filter(f=>f.Status==='Fail'&&f.Fixable);if(!t.length)return;
+  if(APP){e.target.disabled=true;e.target.textContent='Fixing…';await APP.fixMany(t.map(f=>({rule:f.Rule,server:f.Server,target:f.Scope==='Server'?'':f.Target,title:f.Title})));e.target.disabled=false;e.target.textContent='Fix all auto-fixable';return}
+  const cmd=`.\\Invoke-WebFarmTracker.ps1 -Fix -RuleId ${[...new Set(t.map(f=>f.Rule))].join(',')}`;try{await navigator.clipboard.writeText(cmd);e.target.textContent='Command copied'}catch{}setTimeout(()=>e.target.textContent='Fix all auto-fixable',1800)};
+if(!APP)$('fixAll').textContent='Fix all auto-fixable';
+const targets=[...new Set(findings.map(f=>f.Target))].sort();$('cTarget').innerHTML+=targets.map(t=>`<option>${esc(t)}</option>`).join('');
+function filteredFindings(){const q=$('cText').value.toLowerCase(),s=$('cStatus').value,cat=$('cCat').value,sv=$('cSev').value,tg=$('cTarget').value;
+  return findings.filter(f=>(!s||(s==='bad'?['Fail','Warn'].includes(f.Status):f.Status===s))&&(!cat||f.Cat===cat)&&(!sv||f.Sev===sv)&&(!tg||f.Target===tg||(f.Site||'').split(', ').includes(tg))&&(!q||[f.Rule,f.Title,f.Target,f.Site,f.Detail,f.Server].join(' ').toLowerCase().includes(q)))
+    .sort((a,b)=>['Fail','Warn','Pass','NA'].indexOf(a.Status)-['Fail','Warn','Pass','NA'].indexOf(b.Status)||['High','Medium','Low'].indexOf(a.Sev)-['High','Medium','Low'].indexOf(b.Sev)||a.Rule.localeCompare(b.Rule))}
+function renderCompliance(){
+  const groups={};for(const f of findings){const keys=f.Scope==='Server'?[`${f.Server} (server)`]:f.Scope==='Site'?[f.Target]:(f.Site||'').split(', ').filter(Boolean);for(const k of keys)(groups[k]=groups[k]||[]).push(f)}
+  const W={High:5,Medium:3,Low:1},score=a=>{const x=a.filter(f=>['Pass','Fail','Warn'].includes(f.Status));if(!x.length)return 100;const t=x.reduce((s,f)=>s+W[f.Sev],0);return Math.round(100*x.reduce((s,f)=>s+(f.Status==='Pass'?W[f.Sev]:f.Status==='Warn'?W[f.Sev]/2:0),0)/t)};
+  $('scoreCards').innerHTML=Object.entries(groups).sort().map(([k,a])=>{const fl=a.filter(f=>f.Status==='Fail');return`<div class="site" data-target="${esc(k.replace(/ \(server\)$/,'(server)'))}">${ring(score(a))}<div><h4>${esc(k)}</h4><div class="small muted">${a.filter(f=>f.Status==='Pass').length} pass · ${fl.length} fail · ${a.filter(f=>f.Status==='Warn').length} warn</div><div style="margin-top:4px">${fl.slice(0,3).map(f=>`<span class="pill bad">${esc(f.Rule)}</span>`).join('')}</div></div></div>`}).join('');
+  document.querySelectorAll('#scoreCards .site').forEach(el=>el.onclick=()=>{const t=el.dataset.target;$('cTarget').value=targets.includes(t)?t:'';renderCompliance()});
+  const v=filteredFindings();$('cCount').textContent=`${v.length} of ${findings.length} checks · score ${L.Score}%`;
+  $('cTable').innerHTML=`<tr><th>Status</th><th>Severity</th><th>Rule</th><th>Check</th><th>Target</th><th>Server</th><th>Result</th><th>Remediation</th></tr>`+(v.length?v.map(f=>`<tr><td>${stat(f.Status)}</td><td>${sev(f.Sev)}</td><td class="mono">${esc(f.Rule)}</td><td><b>${esc(f.Title)}</b><div class="small muted">${esc(f.Cat)} · ${esc(f.Why)}</div></td><td>${esc(f.Target)}${f.Scope==='AppPool'?`<div class="dn">site: ${esc(f.Site)}</div>`:''}</td><td>${esc(f.Server)}</td><td class="val">${esc(f.Detail)}${f.FixValue?`<div class="small muted">fix restores golden value: ${esc(f.FixValue)}</div>`:''}</td>
+    <td>${f.Status==='Fail'&&f.Fixable?fixBtn(f):f.Status!=='Pass'&&f.Command?`<details class="fd"><summary>Manual fix</summary><div class="val small">${esc(f.Command)}</div></details>`:''}</td></tr>`).join(''):`<tr><td colspan="8" class="muted" style="padding:20px;text-align:center">No checks match.</td></tr>`)}
+['cText','cStatus','cCat','cSev','cTarget'].forEach(id=>$(id).addEventListener('input',renderCompliance));
+$('cClear').onclick=()=>{$('cText').value='';$('cStatus').value='bad';$('cCat').value='';$('cSev').value='';$('cTarget').value='';renderCompliance()};
+$('cCsv').onclick=()=>csv([['Status','Severity','Rule','Check','Category','Target','Site','Server','Result','Fix'],...filteredFindings().map(f=>[f.Status,f.Sev,f.Rule,f.Title,f.Cat,f.Target,f.Site,f.Server,f.Detail,f.Command])],'webfarm-compliance.csv');
+
+// ---------------------------------------------------------------- changes
+let chgLimit=200;
+$('fObj').innerHTML+=[...new Set(CHG.map(c=>c.Object))].sort().map(o=>`<option>${esc(o)}</option>`).join('');
+$('fSrv').innerHTML+=[...new Set(CHG.map(c=>c.Server))].sort().map(o=>`<option>${esc(o)}</option>`).join('');
+function filteredChanges(){const q=$('fText').value.toLowerCase(),ms=SEVS.indexOf($('fSev').value),k=$('fKind').value,o=$('fObj').value,s=$('fSrv').value,u=$('fUnpl').checked;
+  return CHG.filter(c=>SEVS.indexOf(c.Sev)>=ms&&(!k||c.Kind===k)&&(!o||c.Object===o)&&(!s||c.Server===s)&&(!u||!c.Planned)&&(!q||[c.Object,c.Item,c.Before,c.After,c.Who,c.Release,c.Why].join(' ').toLowerCase().includes(q)))}
+const relTag=c=>c.Remediation?`<span class="pill ok">Remediation ${esc(c.Remediation)}</span>`:c.Planned?`<span class="pill ok">${esc(c.Release)}</span>`:`<span class="pill bad">Unplanned</span>`;
+function renderChanges(){const v=filteredChanges();$('fCount').textContent=`${v.length} of ${CHG.length} changes (last ${META.Days} days)`;
+  $('chgTable').innerHTML=`<tr><th>Detected</th><th>Severity</th><th>Kind</th><th>Object</th><th>Item</th><th>Action</th><th>Who</th><th>Release</th><th>Server</th></tr>`+(v.length?v.slice(0,chgLimit).map(c=>`<tr class="click" data-chg="${c.Id}"><td class="small">${lt(c.T)}</td><td>${sev(c.Sev)}</td><td>${esc(c.Kind)}</td><td><b>${esc(c.Object)}</b></td><td class="mono">${esc(c.Item)}${c.DiffStat?` <span class="small muted">${esc(c.DiffStat)}</span>`:''}</td><td>${esc(c.Action)}</td><td>${esc(c.Who||'')}${c.WhoSrc?`<div class="dn">${esc(c.WhoSrc)}</div>`:''}</td><td>${relTag(c)}</td><td class="small">${esc(c.Server)}</td></tr>`).join(''):`<tr><td colspan="9" class="muted" style="padding:20px;text-align:center">${CHG.length?'No changes match the filters.':'No changes recorded yet. The first run takes the baseline; changes appear from the next run on.'}</td></tr>`);
+  $('chgMore').style.display=v.length>chgLimit?'':'none'}
+['fText','fSev','fKind','fObj','fSrv','fUnpl'].forEach(id=>$(id).addEventListener('input',()=>{chgLimit=200;renderChanges()}));
+$('chgMore').onclick=()=>{chgLimit+=300;renderChanges()};
+$('fClear').onclick=()=>{['fText','fKind','fObj','fSrv'].forEach(i=>$(i).value='');$('fSev').value='Low';$('fUnpl').checked=false;renderChanges()};
+$('fCsv').onclick=()=>csv([['Detected (UTC)','Severity','Kind','Object','Item','Action','Before','After','Who','Source','Release','Planned','Server'],...filteredChanges().map(c=>[c.T,c.Sev,c.Kind,c.Object,c.Item,c.Action,c.Before,c.After,c.Who,c.WhoSrc,c.Release,c.Planned,c.Server])],'webfarm-changes.csv');
+function lineDiff(a,b){const x=(a||'').replace(/\r/g,'').split('\n'),y=(b||'').replace(/\r/g,'').split('\n');
+  if(x.length*y.length>4e6)return'<div class="gap">File too large for an inline diff</div>';
+  const n=x.length,m=y.length,d=Array.from({length:n+1},()=>new Uint16Array(m+1));
+  for(let i=n-1;i>=0;i--)for(let j=m-1;j>=0;j--)d[i][j]=x[i]===y[j]?d[i+1][j+1]+1:Math.max(d[i+1][j],d[i][j+1]);
+  const ops=[];let i=0,j=0;while(i<n||j<m){if(i<n&&j<m&&x[i]===y[j]){ops.push([' ',x[i],j+1]);i++;j++}else if(j<m&&(i>=n||d[i][j+1]>=d[i+1][j])){ops.push(['+',y[j],j+1]);j++}else{ops.push(['-',x[i],'']);i++}}
+  const keep=new Set();ops.forEach((o,k)=>{if(o[0]!==' ')for(let z=k-3;z<=k+3;z++)keep.add(z)});
+  let h='',skipped=false;ops.forEach((o,k)=>{if(!keep.has(k)){if(!skipped)h+='<div class="gap">⋯</div>';skipped=true;return}skipped=false;h+=`<div class="${o[0]==='+'?'a':o[0]==='-'?'r':''}"><span>${o[2]}${o[0]!==' '?' '+o[0]:''}</span>${esc(o[1])||' '}</div>`});
+  return h||'<div class="gap">No textual difference</div>'}
+function openChange(id){const c=CHG.find(x=>x.Id===id);if(!c)return;const d=$('drawer');
+  const ev=EVT.filter(e=>e.Server===c.Server&&Math.abs(Date.parse(e.T)-Date.parse(c.T))<(META.Interval+25)*60000&&(e.Src==='IIS-Config'||e.Src==='Security-4663')&&(!c.Phys||e.Src!=='Security-4663'||e.Path===c.Phys)).slice(0,30);
+  d.innerHTML=`<div class="row"><h2 style="flex:1">${esc(c.Object)} · ${esc(c.Item)}</h2><button class="btn" id="dClose">Close</button></div>
+  <div class="row">${sev(c.Sev)} ${relTag(c)} <span class="muted">${esc(c.Why)}</span></div>
+  <div class="kv"><div>Action</div><div>${esc(c.Kind)} ${esc(c.Action)}</div><div>Server</div><div>${esc(c.Server)}</div><div>Detected</div><div>${lt(c.T)}</div><div>Changed (when)</div><div>${c.When?lt(c.When):'<span class="muted">unknown</span>'}</div>
+  <div>Who</div><div>${c.Who?`<b>${esc(c.Who)}</b> <span class="muted">(${esc(c.WhoSrc)})</span>`:'<span class="muted">No matching audit event (auditing off, or the change came from a deployment account without SACL coverage)</span>'}</div>${c.Phys?`<div>Path</div><div class="mono">${esc(c.Phys)}</div>`:''}</div>
+  ${c.TextBefore!=null||c.TextAfter!=null?`<h3>Line diff <span class="small muted">${esc(c.DiffStat||'')}</span></h3><div class="diff">${lineDiff(c.TextBefore,c.TextAfter)}</div>`:`<h3>Before / after</h3><table><tr><th style="width:50%">Before</th><th>After</th></tr><tr><td class="val rem">${esc(c.Before??'(none)')}</td><td class="val add">${esc(c.After??'(none)')}</td></tr></table>`}
+  ${APP?`<p><button class="btn" id="dAsk">✦ Explain with Claude</button></p>`:''}
+  <h3>Audit events near this change</h3>${ev.length?`<table><tr><th>Time</th><th>Source</th><th>Who</th><th>Object</th></tr>${ev.map(e=>`<tr><td class="small">${lt(e.T)}</td><td class="small">${esc(e.Src)} ${esc(e.Id)}</td><td>${esc(e.Who)}</td><td class="dn">${esc(e.Path||e.Object||e.Text)}</td></tr>`).join('')}</table>`:'<p class="muted">None.</p>'}`;
+  d.classList.add('open');$('dClose').onclick=()=>d.classList.remove('open');
+  if(APP)$('dAsk').onclick=()=>APP.ask(`Explain web farm change ${c.Id} (${c.Kind} ${c.Object} ${c.Item}): what changed, who did it, whether it was planned, the risk, and whether it should be rolled back.`)}
+document.addEventListener('keydown',e=>{if(e.key==='Escape')$('drawer').classList.remove('open')});
+
+// ---------------------------------------------------------------- drift
+function renderDrift(){const g=L.Golden,dr=(L.Drift||[]),nd=L.NodeDrift||[];let showVol=false;
+  const draw=()=>{const v=dr.filter(d=>showVol||!d.Volatile);
+  $('tab-drift').innerHTML=`<div class="card"><h3>Golden baseline</h3>${g?`<div class="row"><span>Approved <b>${lt(g.Approved)}</b> by <b>${esc(g.By)}</b> from <b>${esc(g.From)}</b> — ${esc(g.Note)}</span></div><p class="small muted">Drift = differences between each node and this approved state. After a successful release run <span class="mono">.\\Invoke-WebFarmTracker.ps1 -ApproveBaseline</span> to accept the new state.</p>`:'<p class="muted">No golden baseline.</p>'}</div>
+  <div class="card"><h3>Node vs golden baseline (${v.length})</h3><label class="small muted"><input type="checkbox" id="dVol" ${showVol?'checked':''}> Include runtime state (site/pool started/stopped)</label>
+  <div class="scroll"><table><tr><th>Server</th><th>Kind</th><th>Object</th><th>Item</th><th>Golden</th><th>Current</th></tr>${v.length?v.map(d=>`<tr><td>${esc(d.Server)}</td><td>${esc(d.Kind)}</td><td><b>${esc(d.Object)}</b></td><td class="mono">${esc(d.Item)}</td><td class="val rem">${esc(d.Golden)}</td><td class="val add">${esc(d.Current)}</td></tr>`).join(''):'<tr><td colspan="6" class="muted" style="padding:16px;text-align:center">No drift. Every node matches the golden baseline.</td></tr>'}</table></div></div>
+  <div class="card"><h3>Node vs node (${nd.length})</h3>${online.length<2?`<p class="muted">Only one node (${esc(online.map(n=>n.Name).join(''))}) is in the farm, so there is nothing to compare between nodes. Add servers to <span class="mono">Config\\settings.json</span> → <span class="mono">Servers</span> and every site, pool, setting and file hash is compared across them.</p>`:
+   `<div class="scroll"><table class="matrix"><tr><th>Kind</th><th>Object</th><th>Item</th>${online.map(n=>`<th>${esc(n.Name)}</th>`).join('')}</tr>${nd.map(d=>`<tr><td>${esc(d.Kind)}</td><td>${esc(d.Object)}</td><td class="mono">${esc(d.Item)}</td>${online.map(n=>`<td class="val">${esc(d.Values[n.Name])}</td>`).join('')}</tr>`).join('')}</table></div>`}</div>`;
+  $('dVol').onchange=e=>{showVol=e.target.checked;draw()}};draw()}
+
+// ---------------------------------------------------------------- node health
+function renderHealth(){let h='';
+  for(const n of nodes){const S=n.Server||{};
+    h+=`<div class="card"><h3>${esc(n.Name)} ${n.Status==='Online'?'<span class="pill ok">Online</span>':`<span class="pill bad">${esc(n.Status)}</span>`} <span class="small muted">${esc(S.OS||'')} · IIS ${esc(S.IISVersion||'')} · ${n.FileCount||0} files inventoried · collected ${ago(n.Collected)}</span></h3>${n.Detail?`<p class="small muted">${esc(n.Detail)}</p>`:''}
+    <div class="row" style="margin-bottom:10px">${['WAS','W3SVC'].map(s=>`<span class="pill ${S[s]==='Running'?'ok':'bad'}">${s}: ${esc(S[s]||'?')}</span>`).join('')}<span class="pill ${S.ConfigAuditLog?'ok':'bad'}">Config audit log ${S.ConfigAuditLog?'on':'off'}</span><span class="pill">TLS 1.0: ${esc(S.Tls10||'?')}</span><span class="pill">TLS 1.1: ${esc(S.Tls11||'?')}</span></div>
+    <div class="grid2"><div><h3>Bindings (probed on the node)</h3><table><tr><th>URL</th><th>Status</th><th>Time</th><th>Page</th></tr>${(n.Probes||[]).map(p=>{const ok=(p.Status>=200&&p.Status<400)||p.Status===401;return`<tr><td class="mono">${esc(p.Url)}</td><td>${p.Status?`<span class="pill ${ok?'ok':'bad'}">${p.Status}${p.Status===401?' auth':''}</span>`:`<span class="pill bad">${esc(p.Error||'error')}</span>`}</td><td class="n"><div class="row"><div class="bar"><i style="width:${Math.min(100,(p.Ms||0)/3)}%;background:${p.Ms>300?'var(--critical)':'var(--accent)'}"></i></div>${p.Ms} ms</div></td><td class="small">${esc(p.Title||'')}</td></tr>`}).join('')}</table></div>
+    <div><h3>Application pools</h3><table><tr><th>Pool</th><th>State</th><th>Identity</th><th>Runtime</th><th>Recycle</th><th>Rapid-fail</th></tr>${(n.Pools||[]).map(p=>`<tr><td><b>${esc(p.Name)}</b></td><td><span class="pill ${p.State==='Started'?'ok':'bad'}">${esc(p.State)}</span></td><td>${p.Identity==='LocalSystem'?`<span class="pill bad">LocalSystem</span>`:esc(p.Identity)}</td><td>${esc(p.Runtime||'No managed code')}</td><td class="small">${p.RecycleMin} min</td><td>${p.RapidFail?'on':'<span class="pill warn">off</span>'}</td></tr>`).join('')}</table>
+    <h3 style="margin-top:14px">Certificates</h3>${(n.Certs||[]).length?`<table><tr><th>Subject / names</th><th>Expires</th><th>Days left</th></tr>${n.Certs.map(c=>{const d=Math.round((Date.parse(c.NotAfter)-now)/864e5);return`<tr><td>${esc(c.Subject)}<div class="dn">${esc(c.Names)}${c.SelfSigned?' · self-signed':''}</div></td><td class="small">${lt(c.NotAfter)}</td><td><span class="pill ${d<30?'bad':d<60?'warn':'ok'}">${d} days</span></td></tr>`}).join('')}</table>`:'<p class="muted">No certificates bound.</p>'}</div></div></div>`}
+  const was=EVT.filter(e=>!['IIS-Config','Security-4663'].includes(e.Src));
+  h+=`<div class="card"><h3>WAS / W3SVC events (${was.length})</h3>${was.length?`<div class="scroll" style="max-height:40vh"><table><tr><th>Time</th><th>Server</th><th>Level</th><th>Event</th><th>Message</th></tr>${was.slice(0,300).map(e=>`<tr><td class="small">${lt(e.T)}</td><td>${esc(e.Server)}</td><td><span class="pill ${e.Level==='Error'?'bad':e.Level==='Warning'?'warn':''}">${esc(e.Level)}</span></td><td class="small">${esc(e.Src)} ${esc(e.Id)}</td><td>${esc(e.Text)}</td></tr>`).join('')}</table></div>`:'<p class="muted">No app pool crashes, recycles or service errors recorded.</p>'}</div>`;
+  const who=EVT.filter(e=>['IIS-Config','Security-4663'].includes(e.Src));
+  h+=`<div class="card"><h3>Audit events used for "who" (${who.length})</h3>${who.length?`<div class="scroll" style="max-height:40vh"><table><tr><th>Time</th><th>Server</th><th>Source</th><th>Who</th><th>Object</th></tr>${who.slice(0,300).map(e=>`<tr><td class="small">${lt(e.T)}</td><td>${esc(e.Server)}</td><td class="small">${esc(e.Src)}</td><td>${esc(e.Who)}</td><td class="dn">${esc(e.Path||e.Object||e.Text)}</td></tr>`).join('')}</table></div>`:'<p class="muted">None in the window.</p>'}</div>`;
+  $('tab-health').innerHTML=h}
+
+// ---------------------------------------------------------------- releases & remediation
+function renderReleases(){const rs=[...REL].sort((a,b)=>String(b.Start).localeCompare(String(a.Start)));
+  const cnt=r=>CHG.filter(c=>c.Release===r.Name||(r.Kind==='Remediation'&&c.Remediation&&Date.parse(c.T)>=Date.parse(r.Start)&&(!r.End||Date.parse(c.T)<=Date.parse(r.End)+(META.Interval+5)*60000))).length;
+  $('tab-releases').innerHTML=`<div class="card"><h3>Release windows</h3><p class="small muted">Changes detected inside a window are tagged as planned; everything else is flagged <span class="pill bad">Unplanned</span>. Open one before a production push: <span class="mono">.\\Invoke-WebFarmTracker.ps1 -BeginRelease 'R2026.12.14' -ReleaseMinutes 120</span></p>
+  <table><tr><th>Name</th><th>Kind</th><th>Start</th><th>End</th><th>By</th><th>Changes</th></tr>${rs.length?rs.map(r=>`<tr><td><b>${esc(r.Name)}</b></td><td>${r.Kind==='Remediation'?'<span class="pill ok">Remediation</span>':'<span class="pill">Release</span>'}</td><td class="small">${lt(r.Start)}</td><td class="small">${r.End?lt(r.End):'<span class="pill warn">open</span>'}</td><td>${esc(r.By)}</td><td class="n">${cnt(r)}</td></tr>`).join(''):'<tr><td colspan="6" class="muted">No release windows yet.</td></tr>'}</table></div>
+  <div class="card"><h3>Remediation history</h3><table><tr><th>Time</th><th>Rule</th><th>Server / target</th><th>By</th><th>Before</th><th>After</th><th>Result</th></tr>${REM.length?REM.map(r=>`<tr><td class="small">${lt(r.T)}</td><td><span class="mono">${esc(r.Rule)}</span><div class="small muted">${esc(r.Title)}</div></td><td>${esc(r.Server)} · <b>${esc(r.Target)}</b></td><td>${esc(r.By)}</td><td class="val rem">${esc(r.Before)}</td><td class="val add">${esc(r.After||'')}</td><td>${r.Result==='OK'?(r.Verified?'<span class="pill ok">Fixed · verified</span>':'<span class="pill warn">Applied · not verified</span>'):`<span class="pill bad">Error</span><div class="small">${esc(r.Error)}</div>`}</td></tr>`).join(''):'<tr><td colspan="7" class="muted">No remediation yet. Fix failing checks on the Compliance tab.</td></tr>'}</table></div>`}
+
+// ---------------------------------------------------------------- connections map (Equal Earth projection, TopoJSON decoded inline)
+const proj=(lon,lat)=>{const A1=1.340264,A2=-0.081106,A3=0.000893,A4=0.003796,M=Math.sqrt(3)/2,l=lon*Math.PI/180,p=lat*Math.PI/180,t=Math.asin(M*Math.sin(p)),t2=t*t,t6=t2*t2*t2;
+  return[l*Math.cos(t)/(M*(A1+3*A2*t2+t6*(7*A3+9*A4*t2)))*170,-t*(A1+A2*t2+t6*(A3+A4*t2))*170]};
+let landPath='';
+function decodeWorld(){if(landPath||!WORLD||!WORLD.arcs)return;const tf=WORLD.transform,arcs=WORLD.arcs.map(a=>{let x=0,y=0;return a.map(p=>{x+=p[0];y+=p[1];return[x*tf.scale[0]+tf.translate[0],y*tf.scale[1]+tf.translate[1]]})});
+  const arc=i=>i<0?arcs[~i].slice().reverse():arcs[i];
+  const ring=r=>{let pts=[];r.forEach((i,k)=>{const a=arc(i);pts=pts.concat(k?a.slice(1):a)});return'M'+pts.map(p=>proj(p[0],p[1]).map(v=>v.toFixed(1)).join(',')).join('L')+'Z'};
+  const geoms=WORLD.objects.countries.geometries;let d='';
+  for(const g of geoms){if(g.type==='Polygon')g.arcs.forEach(r=>d+=ring(r));else if(g.type==='MultiPolygon')g.arcs.forEach(p=>p.forEach(r=>d+=ring(r)))}
+  landPath=d}
+const vb={x:-290,y:-150,w:580,h:300};let mapInit=false;
+function mapReq(){const win=+$('mWin').value,site=$('mSite').value,s=$('mSusp').checked;return(TRF.Requests||[]).filter(r=>now-Date.parse(r.T)<win*3600e3&&(!site||r.Site===site)&&(!s||r.Susp))}
+function drawMap(){const svg=$('world');if(!svg.clientWidth)return;decodeWorld();
+  if(!mapInit){mapInit=true;initMapUi(svg)}
+  const req=mapReq(),geo=req.filter(r=>r.Lat!=null);
+  const by=new Map();for(const r of geo){const k=r.City+'|'+r.Country;let o=by.get(k);if(!o){o={City:r.City,Country:r.Country,Lat:r.Lat,Lon:r.Lon,n:0,s:0,ips:new Set(),sites:new Set()};by.set(k,o)}o.n++;if(r.Susp)o.s++;o.ips.add(r.Ip);o.sites.add(r.Site)}
+  const F=TRF.Farm||{Lat:41.88,Lon:-87.63,Name:'Web farm'},fp=proj(F.Lon,F.Lat),mx=Math.max(1,...[...by.values()].map(o=>o.n));
+  let g=`<path class="land" d="${landPath}"/>`;
+  const list=[...by.values()].sort((a,b)=>a.n-b.n);
+  if($('mArcs').checked)for(const o of list){const p=proj(o.Lon,o.Lat),mxp=(p[0]+fp[0])/2,myp=Math.min(p[1],fp[1])-Math.hypot(p[0]-fp[0],p[1]-fp[1])*.25;g+=`<path class="arc" d="M${p[0]},${p[1]} Q${mxp},${myp} ${fp[0]},${fp[1]}" stroke="${o.s/o.n>.5?'var(--critical)':'var(--accent)'}"/>`}
+  for(const o of list){const p=proj(o.Lon,o.Lat),r=2.2+9*Math.sqrt(o.n/mx),c=o.s/o.n>.5?'var(--critical)':'var(--accent)';
+    g+=`<circle class="pulse" cx="${p[0]}" cy="${p[1]}" r="${r}" stroke="${c}"/><circle class="bub" cx="${p[0]}" cy="${p[1]}" r="${r}" fill="${c}" data-k="${esc(o.City+'|'+o.Country)}"/>`}
+  g+=`<circle class="pulse" cx="${fp[0]}" cy="${fp[1]}" r="7" stroke="var(--good)"/><circle class="farm" cx="${fp[0]}" cy="${fp[1]}" r="5" style="fill:var(--good)"/><text x="${fp[0]+9}" y="${fp[1]+4}">${esc(F.Name)}</text>`;
+  svg.innerHTML=g;svg.setAttribute('viewBox',`${vb.x} ${vb.y} ${vb.w} ${vb.h}`);
+  svg.onmousemove=e=>{const k=e.target.dataset&&e.target.dataset.k;if(!k)return hideTip();const o=by.get(k);showTip(e,`<b>${esc(o.City)}, ${esc(o.Country)}</b><br>${o.n} requests · ${o.ips.size} IP${o.ips.size>1?'s':''}<br>${o.s?`<span style="color:var(--critical)">${o.s} suspicious</span><br>`:''}${esc([...o.sites].join(', '))}`)};
+  svg.onmouseleave=hideTip;svg.onclick=e=>{const k=e.target.dataset&&e.target.dataset.k;if(k){$('rText').value=k.split('|')[0];renderReq()}};
+  side(req);renderReq()}
+function initMapUi(svg){let drag=null;
+  svg.addEventListener('wheel',e=>{e.preventDefault();const r=svg.getBoundingClientRect(),px=vb.x+(e.clientX-r.left)/r.width*vb.w,py=vb.y+(e.clientY-r.top)/r.height*vb.h,f=e.deltaY<0?.8:1.25;vb.w=Math.min(700,Math.max(40,vb.w*f));vb.h=vb.w*r.height/r.width;vb.x=px-(e.clientX-r.left)/r.width*vb.w;vb.y=py-(e.clientY-r.top)/r.height*vb.h;svg.setAttribute('viewBox',`${vb.x} ${vb.y} ${vb.w} ${vb.h}`)},{passive:false});
+  svg.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,vx:vb.x,vy:vb.y};svg.setPointerCapture(e.pointerId);svg.style.cursor='grabbing'});
+  svg.addEventListener('pointermove',e=>{if(!drag)return;const r=svg.getBoundingClientRect();vb.x=drag.vx-(e.clientX-drag.x)/r.width*vb.w;vb.y=drag.vy-(e.clientY-drag.y)/r.height*vb.h;svg.setAttribute('viewBox',`${vb.x} ${vb.y} ${vb.w} ${vb.h}`)});
+  svg.addEventListener('pointerup',()=>{drag=null;svg.style.cursor=''});
+  fit()}
+function fit(){const svg=$('world'),r=svg.getBoundingClientRect();vb.w=560;vb.h=vb.w*r.height/r.width;vb.x=-280;vb.y=-vb.h/2+10;svg.setAttribute('viewBox',`${vb.x} ${vb.y} ${vb.w} ${vb.h}`)}
+$('mFit').onclick=fit;
+function topN(a,key,n){const m=new Map();for(const r of a){const k=key(r);m.set(k,(m.get(k)||0)+1)}return[...m].sort((x,y)=>y[1]-x[1]).slice(0,n)}
+function hbars(list,col){const mx=Math.max(1,...list.map(x=>x[1]));return list.length?`<div class="hbars">${list.map(([k,n])=>`<div><span title="${esc(k)}">${esc(k)}</span><div class="bar"><i style="width:${n/mx*100}%;background:${col||'var(--accent)'}"></i></div><em>${n}</em></div>`).join('')}</div>`:'<p class="muted small">None</p>'}
+function side(req){const s=req.filter(r=>r.Susp),live=TRF.Live||[];
+  $('mCount').textContent=`${req.length.toLocaleString()} requests · ${new Set(req.map(r=>r.Ip)).size} client IPs · ${new Set(req.map(r=>r.Country)).size} countries · ${s.length} suspicious`;
+  $('mapSide').innerHTML=`<h3>Live inbound TCP connections (${live.length})</h3>${live.length?`<table>${live.slice(0,12).map(c=>`<tr><td class="mono">${esc(c.Remote)}</td><td class="small">→ :${esc(c.Port)}</td><td class="small muted">${esc(c.Server)} ${esc(c.State)}</td></tr>`).join('')}</table>`:'<p class="muted small">No open connections on 80/443 at the last collection.</p>'}
+  <h3>Top countries</h3>${hbars(topN(req,r=>r.Country||'Internal',8))}
+  <h3>Top client IPs</h3>${hbars(topN(req,r=>`${r.Ip} (${r.City||'internal'})`,8))}
+  <h3>Requests by site</h3>${hbars(topN(req,r=>r.Site,8))}
+  <h3 style="color:var(--critical)">Suspicious activity</h3>${hbars(topN(s,r=>r.Why,8),'var(--critical)')}
+  <h3>Top suspicious sources</h3>${hbars(topN(s,r=>`${r.Ip} · ${r.Country}`,6),'var(--critical)')}`}
+$('mSite').innerHTML+=[...new Set((TRF.Requests||[]).map(r=>r.Site))].sort().map(s=>`<option>${esc(s)}</option>`).join('');
+['mWin','mSite','mSusp','mArcs'].forEach(id=>$(id).addEventListener('input',drawMap));
+new ResizeObserver(()=>{if($('tab-connections').classList.contains('active'))drawMap()}).observe($('world'));
+function renderReq(){const q=$('rText').value.toLowerCase();const v=mapReq().filter(r=>!q||[r.Ip,r.City,r.Country,r.Path,r.UA,r.Site,r.Why].join(' ').toLowerCase().includes(q)).sort((a,b)=>b.T.localeCompare(a.T));
+  $('rCount').textContent=`${v.length} requests${v.length>500?' (newest 500 shown)':''}`;
+  $('reqTable').innerHTML=`<tr><th>Time</th><th>Site</th><th>Client</th><th>Location</th><th>Request</th><th>Status</th><th>ms</th><th>User agent</th><th>Flag</th></tr>`+v.slice(0,500).map(r=>`<tr${r.Susp?' class="rem"':''}><td class="small">${lt(r.T)}</td><td>${esc(r.Site)}</td><td class="mono">${esc(r.Ip)}</td><td>${esc(r.City?`${r.City}, ${r.Country}`:'Internal')}</td><td class="mono">${esc(r.Method)} ${esc(r.Path)}</td><td><span class="pill ${r.Status>=500?'bad':r.Status>=400?'warn':'ok'}">${r.Status}</span></td><td class="n">${r.Ms}</td><td class="dn">${esc(r.UA)}</td><td class="small">${r.Susp?`<b style="color:var(--critical)">${esc(r.Why)}</b>`:''}</td></tr>`).join('')}
+$('rText').addEventListener('input',renderReq);
+
+// ---------------------------------------------------------------- init
+overview();renderCompliance();renderChanges();renderDrift();renderHealth();renderReleases();
+let start='overview';try{start=localStorage.getItem('wf.tab')||'overview'}catch{}
+if(location.hash.length>1)start=location.hash.slice(1);
+show(tabs.some(b=>b.dataset.tab===start)?start:'overview');
+window.addEventListener('resize',()=>{const s=$('chgChart');if(s)hourChart(s)});
+</script>
+</body>
+</html>

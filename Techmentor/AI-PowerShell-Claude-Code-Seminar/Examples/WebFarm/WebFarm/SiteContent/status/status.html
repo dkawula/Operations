@@ -1,0 +1,21 @@
+<!--title: Current status-->
+<section class="hero wrap">
+  <div class="orb" style="width:min(220px,50vw);margin:0 auto 46px" aria-hidden="true"></div>
+  <h1 class="mega reveal d1">All systems<br><span class="grad">operational.</span></h1>
+  <p class="lede reveal d2">Updated live · <span data-clock></span> · release {{RELEASE}} on {{NODE}}</p>
+</section>
+<section class="block" style="padding-top:0"><div class="wrap">
+  <div class="cards" style="grid-template-columns:repeat(auto-fit,minmax(380px,1fr));margin-bottom:22px">
+    <div class="card reveal"><h3>API response time <span class="grad" id="rt" style="float:right">– ms</span></h3><canvas class="chart" data-spark="42" data-jitter="16" data-label="rt"></canvas></div>
+    <div class="card reveal d1"><h3>Agent queue latency <span class="grad" id="aq" style="float:right">– ms</span></h3><canvas class="chart" data-spark="120" data-jitter="40" data-label="aq"></canvas></div>
+  </div>
+  <div style="display:grid;gap:16px">
+    <div class="card reveal" style="padding:22px 26px"><div class="svc"><h3 style="margin:0">Dave.AI Store</h3><span class="pill">Operational</span></div><div class="uptime" data-uptime="Dave.AI Store"></div><div class="svc small" style="margin-top:8px;color:var(--mute);font-size:13px"><span>90 days ago</span><span>Today</span></div></div>
+    <div class="card reveal" style="padding:22px 26px"><div class="svc"><h3 style="margin:0">Dave.AI API</h3><span class="pill">Operational</span></div><div class="uptime" data-uptime="Dave.AI API"></div><div class="svc small" style="margin-top:8px;color:var(--mute);font-size:13px"><span>90 days ago</span><span>Today</span></div></div>
+    <div class="card reveal" style="padding:22px 26px"><div class="svc"><h3 style="margin:0">Dave Agents runtime</h3><span class="pill">Operational</span></div><div class="uptime" data-uptime="Dave Agents runtime"></div><div class="svc small" style="margin-top:8px;color:var(--mute);font-size:13px"><span>90 days ago</span><span>Today</span></div></div>
+    <div class="card reveal" style="padding:22px 26px"><div class="svc"><h3 style="margin:0">Docs</h3><span class="pill">Operational</span></div><div class="uptime" data-uptime="Docs"></div><div class="svc small" style="margin-top:8px;color:var(--mute);font-size:13px"><span>90 days ago</span><span>Today</span></div></div>
+    <div class="card reveal" style="padding:22px 26px"><div class="svc"><h3 style="margin:0">Intranet</h3><span class="pill">Operational</span></div><div class="uptime" data-uptime="Intranet"></div><div class="svc small" style="margin-top:8px;color:var(--mute);font-size:13px"><span>90 days ago</span><span>Today</span></div></div>
+    <div class="card reveal" style="padding:22px 26px"><div class="svc"><h3 style="margin:0">AD connector relay</h3><span class="pill">Operational</span></div><div class="uptime" data-uptime="AD connector relay"></div><div class="svc small" style="margin-top:8px;color:var(--mute);font-size:13px"><span>90 days ago</span><span>Today</span></div></div>
+  </div>
+</div></section>
+<section class="block" id="subscribe" style="padding-top:0"><div class="wrap" style="text-align:center"><div class="card reveal" style="padding:50px"><h2 class="big">Never miss an <span class="grad">incident.</span></h2><p class="sub">Subscribe in Teams: <code>@Dave.AI status subscribe</code></p></div></div></section>

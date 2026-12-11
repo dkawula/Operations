@@ -1,0 +1,71 @@
+{
+  "Servers": [
+    "lab00-dc"
+  ],
+  "IntervalMinutes": 5,
+  "RetentionDays": 90,
+  "ReportDays": 14,
+  "MaxFilesPerPath": 5000,
+  "MaxTextKB": 64,
+  "TextExtensions": [
+    ".config",
+    ".html",
+    ".htm",
+    ".css",
+    ".js",
+    ".json",
+    ".xml",
+    ".txt",
+    ".svg",
+    ".md",
+    ".cshtml",
+    ".aspx",
+    ".asax",
+    ".ps1"
+  ],
+  "ExecutableExtensions": [
+    ".dll",
+    ".exe",
+    ".aspx",
+    ".ashx",
+    ".asmx",
+    ".asax",
+    ".cshtml",
+    ".vbhtml",
+    ".php",
+    ".ps1",
+    ".bat",
+    ".cmd",
+    ".vbs",
+    ".jsp"
+  ],
+  "ExcludePatterns": [
+    "\\\\logs?\\\\",
+    "\\.log$",
+    "\\.tmp$",
+    "~$",
+    "\\\\App_Data\\\\.*\\.ldf$"
+  ],
+  "ComplianceExcludeSites": [
+    "Default Web Site"
+  ],
+  "CertWarnDays": 30,
+  "LookbackHours": 24,
+  "WhoWindowMinutes": 20,
+  "ChangeControl": {
+    "Enforce": true,
+    "ApproverGroups": [
+      "CLAUDE\\GG-WebFarm-CAB"
+    ],
+    "RequireDifferentApprover": true,
+    "ApprovalsRequired": 1,
+    "DefaultWindowMinutes": 120,
+    "AssignmentGroup": "Web Platform",
+    "ServiceNow": {
+      "Enabled": false,
+      "Instance": "",
+      "Table": "change_request",
+      "Note": "Future: sync change requests to ServiceNow"
+    }
+  }
+}

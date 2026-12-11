@@ -1,0 +1,118 @@
+{
+  "RootPath": "C:\\Users\\labadmin\\ADRealtimeReporting",
+  "Server": "",
+  "IntervalMinutes": 1,
+  "RetentionDays": 365,
+  "Partitions": [
+    "Domain",
+    "Configuration"
+  ],
+  "ExcludeClasses": [
+    "dnsNode"
+  ],
+  "ExcludeDnPatterns": [],
+  "MaxMetadataLookupsPerRun": 200,
+  "PrivilegedGroupNames": [
+    "DnsAdmins",
+    "Exchange Windows Permissions",
+    "Organization Management"
+  ],
+  "IgnoreAttributes": [
+    "lastLogon",
+    "lastLogonTimestamp",
+    "lastLogoff",
+    "logonCount",
+    "badPwdCount",
+    "badPasswordTime",
+    "lockoutTime",
+    "dSCorePropagationData",
+    "uSNChanged",
+    "uSNCreated",
+    "whenChanged",
+    "Modified",
+    "modifyTimeStamp",
+    "sDRightsEffective",
+    "CanonicalName",
+    "DistinguishedName",
+    "isDeleted",
+    "Deleted",
+    "LastKnownParent",
+    "msDS-LastKnownRDN",
+    "isRecycled",
+    "repsFrom",
+    "repsTo",
+    "replUpToDateVector",
+    "memberOf",
+    "directReports",
+    "managedObjects",
+    "masteredBy",
+    "msDS-LastSuccessfulInteractiveLogonTime",
+    "msDS-LastFailedInteractiveLogonTime",
+    "msDS-FailedInteractiveLogonCount",
+    "msDS-FailedInteractiveLogonCountAtLastSuccessfulLogon",
+    "msDS-ReplAttributeMetaData",
+    "msDS-ReplValueMetaData",
+    "msDS-NCReplCursors",
+    "msDS-NCReplInboundNeighbors",
+    "msDS-NCReplOutboundNeighbors",
+    "msDS-Cached-Membership",
+    "msDS-Cached-Membership-Time-Stamp"
+  ],
+  "IgnoreAttributesByClass": {
+    "computer": [
+      "pwdLastSet"
+    ],
+    "rIDSet": [
+      "rIDNextRID",
+      "rIDAllocationPool",
+      "rIDPreviousAllocationPool",
+      "rIDUsedPool"
+    ],
+    "rIDManager": [
+      "rIDAvailablePool"
+    ],
+    "domainDNS": [
+      "modifiedCount",
+      "nextRid"
+    ],
+    "builtinDomain": [
+      "modifiedCount",
+      "nextRid"
+    ]
+  },
+  "Events": {
+    "Enabled": true,
+    "Scope": "Domain",
+    "InitialLookbackHours": 24,
+    "MaxEventsPerDcPerRun": 5000
+  },
+  "Replication": {
+    "Enabled": true,
+    "IntraSiteStaleMinutes": 120,
+    "InterSiteStaleMultiplier": 3,
+    "TimeSkewWarnSeconds": 60,
+    "TimeSkewFailSeconds": 300
+  },
+  "Netlogon": {
+    "Enabled": true,
+    "TailLines": 5000
+  },
+  "Alerts": {
+    "Enabled": false,
+    "MinSeverity": "High",
+    "TeamsWebhookUrl": "",
+    "Smtp": {
+      "Server": "",
+      "Port": 25,
+      "UseSsl": false,
+      "From": "",
+      "To": []
+    }
+  },
+  "Report": {
+    "Days": 30,
+    "MaxChanges": 50000,
+    "MaxEvents": 50000,
+    "AutoRefreshSeconds": 60
+  }
+}

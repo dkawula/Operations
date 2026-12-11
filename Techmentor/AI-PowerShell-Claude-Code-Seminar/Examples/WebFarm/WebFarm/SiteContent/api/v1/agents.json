@@ -1,0 +1,1 @@
+{"agents":[{"id":"it-ops","name":"Dave IT Ops","skills":["ad-health","patching","ticket-triage"]},{"id":"web-farm","name":"Dave Web Farm","skills":["drift","release-gate","iis-compliance"]},{"id":"finance","name":"Dave Finance","skills":["invoice-match","forecast"]},{"id":"support","name":"Dave Support","skills":["kb-answer","escalation"]}]}

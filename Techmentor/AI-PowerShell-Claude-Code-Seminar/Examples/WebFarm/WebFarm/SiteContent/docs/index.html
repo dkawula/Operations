@@ -1,0 +1,26 @@
+<!--title: Get started-->
+<div class="wrap"><div class="docs">
+  <aside class="side">
+    <input id="docSearch" type="search" placeholder="Search the docs…" aria-label="Search the docs">
+    <a href="#intro">Introduction</a><a href="#install">1 · Install the connector</a><a href="#connect">2 · Connect your tenant</a><a href="#enable">3 · Enable an agent</a><a href="#guardrails">Guardrails</a><a href="#webfarm">Web farm release gate</a><a href="/agents.html">Agent catalogue →</a><a href="/v2/">v2 beta →</a>
+  </aside>
+  <article class="doc">
+    <section id="intro" class="reveal"><div class="eyebrow"><span class="dot"></span>Docs · v1</div><h1 class="mega" style="font-size:clamp(40px,6vw,76px)">Build with <span class="grad">Dave.AI</span></h1><p class="lede" style="margin:18px 0 0">Connect your directory, pick an agent and ship your first automation in under ten minutes.</p></section>
+    <section id="install" class="reveal"><h2>1 · Install the connector</h2><div class="step"><div class="n">1</div><p>Run this on a domain-joined Windows server with outbound HTTPS. The connector never accepts inbound connections.</p></div>
+      <pre class="code">Install-Module DaveAI.Connector -Scope CurrentUser
+Import-Module DaveAI.Connector</pre></section>
+    <section id="connect" class="reveal"><h2>2 · Connect your tenant</h2><div class="step"><div class="n">2</div><p>Sign in once; the connector stores a certificate-bound credential in the machine store.</p></div>
+      <pre class="code">Connect-DaveAI -Tenant claude.lab -Region us-central</pre>
+      <div class="callout">💡 <b>Tip:</b> scope the connector's service account to read-only first. Grant write per agent later.</div></section>
+    <section id="enable" class="reveal"><h2>3 · Enable an agent</h2><div class="step"><div class="n">3</div><p>Agents start in <b>propose</b> mode: they find issues and draft fixes, and you approve.</p></div>
+      <pre class="code">Enable-DaveAgent -Id it-ops -Scope 'OU=SampleUsers,DC=claude,DC=lab' -Mode Propose
+Get-DaveAgent | Format-Table Id, Mode, LastRun, Findings</pre></section>
+    <section id="guardrails" class="reveal"><h2>Guardrails</h2><p>Every action is logged with who approved it. Auto-fix can be allowed per rule and per environment, and every fix is reversible.</p>
+      <pre class="code">Set-DaveAgentPolicy -Id web-farm -AutoFix 'WF-SEC-01','WF-SEC-05' -Environment Lab</pre></section>
+    <section id="webfarm" class="reveal"><h2>Web farm release gate</h2><p>Before a push, open a release window; after it, approve the new golden baseline. Anything that changes outside the window is flagged as unplanned.</p>
+      <pre class="code">.\Invoke-WebFarmTracker.ps1 -BeginRelease 'R2026.12.14' -ReleaseMinutes 120
+# ... deploy ...
+.\Invoke-WebFarmTracker.ps1 -EndRelease
+.\Invoke-WebFarmTracker.ps1 -ApproveBaseline</pre></section>
+  </article>
+</div></div>

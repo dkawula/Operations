@@ -1,0 +1,40 @@
+<!--title: API-->
+<section class="hero wrap">
+  <div class="eyebrow reveal"><span class="dot"></span>v1 stable · 99.95% uptime · p50 38 ms</div>
+  <h1 class="mega reveal d1">Ship agents<br><span class="grad">with one call.</span></h1>
+  <p class="lede reveal d2">A clean JSON API over every Dave agent. Script it from PowerShell, wire it into your pipeline, or embed it in your own portal.</p>
+  <div class="reveal d3" style="max-width:900px;margin:56px auto 0"><div class="term"><div class="bar"><i></i><i></i><i></i><span>pwsh — api.daveai.lab</span></div><pre data-terminal='[["cmd","Invoke-RestMethod http://api.daveai.lab/v1/health.json"],["json","{ \"status\": \"ok\", \"service\": \"dave-api\", \"version\": \"1.4.2\", \"release\": \"{{RELEASE}}\" }"],["cmd","(Invoke-RestMethod http://api.daveai.lab/v1/models.json).models | Format-Table"],["out","id              context status"],["out","--              ------- ------"],["out","dave-large-3     200000 ga"],["out","dave-fast-3      128000 ga"],["out","dave-vision-2     64000 preview"],["cmd","Start-DaveAgent -Id it-ops -Task \"Why is replication failing to BR-WEST-04?\""],["out","▸ reading replication metadata on 3 DCs…"],["out","▸ correlating with site link changes in the last 24h…"],["json","{ \"finding\": \"Site link HUB-WEST-BR04 cost changed 100 -> 9999\", \"changedBy\": \"CLAUDE\\\\jdoe\", \"fix\": \"Set-ADReplicationSiteLink -Cost 100\" }"]]'></pre></div></div>
+</section>
+
+<section class="block" id="endpoints"><div class="wrap">
+  <h2 class="big reveal">Endpoints</h2>
+  <p class="sub reveal d1">Read-only lab endpoints that mirror the production surface.</p>
+  <table class="table reveal">
+    <tr><th>Method</th><th>Endpoint</th><th>Returns</th><th></th></tr>
+    <tr><td><span class="method">GET</span></td><td><code>/v1/health.json</code></td><td>Service health, version and release</td><td><button class="btn" data-try="/v1/health.json" data-out="pg">Try it</button></td></tr>
+    <tr><td><span class="method">GET</span></td><td><code>/v1/models.json</code></td><td>Available Dave models and context sizes</td><td><button class="btn" data-try="/v1/models.json" data-out="pg">Try it</button></td></tr>
+    <tr><td><span class="method">GET</span></td><td><code>/v1/agents.json</code></td><td>Agent catalogue with skills</td><td><button class="btn" data-try="/v1/agents.json" data-out="pg">Try it</button></td></tr>
+  </table>
+</div></section>
+
+<section class="block" id="playground" style="padding-top:0"><div class="wrap">
+  <div class="cards" style="grid-template-columns:repeat(auto-fit,minmax(380px,1fr))">
+    <div class="card reveal"><h3>Playground</h3><p>Responses come live from this server.</p><div class="term" style="margin-top:16px"><div class="bar"><i></i><i></i><i></i><span>response</span></div><pre id="pg" style="min-height:260px">Click "Try it" on any endpoint.</pre></div></div>
+    <div class="card reveal d1"><h3>Live latency <span class="grad" id="lat" style="float:right">– ms</span></h3><p>p50 response time, last 80 seconds.</p><canvas class="chart" data-spark="38" data-jitter="14" data-label="lat" style="margin-top:18px"></canvas>
+      <div class="stats" style="margin-top:22px;grid-template-columns:repeat(3,1fr)"><div class="stat"><b class="grad" data-count="1.8" data-dec="1" data-suf="B">0</b><span>calls / month</span></div><div class="stat"><b class="grad" data-count="38" data-suf="ms">0</b><span>p50</span></div><div class="stat"><b class="grad" data-count="14" data-suf="">0</b><span>regions</span></div></div></div>
+  </div>
+</div></section>
+
+<section class="block" style="padding-top:0"><div class="wrap">
+  <h2 class="big reveal">Your language. <span class="grad">Your way.</span></h2>
+  <div class="cards" style="margin-top:40px">
+    <div class="card reveal"><h3>PowerShell</h3><pre class="code">$m = Invoke-RestMethod `
+  http://api.daveai.lab/v1/models.json
+$m.models | Where status -eq 'ga'</pre></div>
+    <div class="card reveal d1"><h3>JavaScript</h3><pre class="code">const r = await fetch(
+  'http://api.daveai.lab/v1/agents.json');
+const { agents } = await r.json();</pre></div>
+    <div class="card reveal d2"><h3>curl</h3><pre class="code">curl -s http://api.daveai.lab/v1/health.json \
+  | jq .status</pre></div>
+  </div>
+</div></section>
