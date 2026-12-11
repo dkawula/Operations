@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; script-src 'self';" />
+    <title>Intune Rapid Updater</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand">
+        <div class="logo">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7"/><polyline points="21 3 21 9 15 9"/></svg>
+        </div>
+        <div>
+          <h1>Intune Rapid Updater</h1>
+          <p class="subtitle">Force IME sync and watch app install activity in real time.</p>
+        </div>
+      </div>
+      <div class="env" id="env">
+        <span class="env-pill" id="hostPill">host: —</span>
+        <span class="env-pill" id="userPill">user: —</span>
+        <span class="env-pill warn" id="elevPill">elevation: —</span>
+      </div>
+    </header>
+
+    <main>
+      <section class="admin-note" id="adminNote">
+        <div class="admin-icon">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        </div>
+        <div class="admin-body">
+          <div class="admin-title">Elevate the machine before running the update</div>
+          <div class="admin-text">
+            This app launches as a normal user-context process so it works under strict device policies. To do its job &mdash;
+            restart the <code>IntuneManagementExtension</code> service and trigger MDM scheduled tasks &mdash; it needs admin rights at runtime.
+            <br /><br />
+            <strong>Recommended flow:</strong> trigger <em>Admin by Request</em> for the <strong>whole machine</strong> first, then
+            right-click this app's shortcut and choose <em>Run as administrator</em>. The elevation pill in the top-right will turn green when the session has admin rights.
+          </div>
+        </div>
+      </section>
+
+      <section class="steps">
+        <div class="step" id="step-ime">
+          <div class="step-icon">1</div>
+          <div class="step-body">
+            <div class="step-title">Restart IME service</div>
+            <div class="step-sub">Flushes in-memory cool-down state</div>
+          </div>
+          <div class="step-state" data-state="idle">idle</div>
+        </div>
+        <div class="step" id="step-sync">
+          <div class="step-icon">2</div>
+          <div class="step-body">
+            <div class="step-title">Trigger device sync</div>
+            <div class="step-sub">Fires PushLaunch under EnterpriseMgmt</div>
+          </div>
+          <div class="step-state" data-state="idle">idle</div>
+        </div>
+        <div class="step" id="step-tail">
+          <div class="step-icon">3</div>
+          <div class="step-body">
+            <div class="step-title">Watch AppWorkload.log</div>
+            <div class="step-sub">Filtered live tail</div>
+          </div>
+          <div class="step-state" data-state="idle">idle</div>
+        </div>
+      </section>
+
+      <section class="controls">
+        <div class="filter-row">
+          <label for="filter">Log filter pattern <span class="hint">(regex — leave blank to see everything; add an app name or GUID to narrow it)</span></label>
+          <input
+            id="filter"
+            type="text"
+            value="Win32App|Install command|install completed|Detection state|App with Id"
+            spellcheck="false"
+            autocomplete="off"
+            placeholder="e.g. Win32App|Install command|install completed|Detection state"
+          />
+        </div>
+        <div class="btn-row">
+          <button id="btn-run" class="primary">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+            Force Update Now
+          </button>
+          <button id="btn-stop" class="secondary">Stop watcher</button>
+          <button id="btn-clear" class="ghost">Clear output</button>
+        </div>
+      </section>
+
+      <section class="console-wrap">
+        <div class="console-header">
+          <span class="dot red"></span>
+          <span class="dot yellow"></span>
+          <span class="dot green"></span>
+          <span class="console-title">AppWorkload.log — live</span>
+          <span class="console-meta" id="lineCount">0 lines</span>
+        </div>
+        <pre id="console" class="console" tabindex="0"></pre>
+      </section>
+    </main>
+
+    <script src="renderer.js"></script>
+  </body>
+</html>
