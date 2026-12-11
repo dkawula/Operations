@@ -1,0 +1,28 @@
+Cidr,City,Country,Lat,Lon
+10.0.0.0/8,claude.lab,Internal,0,0
+172.16.0.0/12,Private,Internal,0,0
+192.168.0.0/16,Private,Internal,0,0
+192.0.2.0/27,New York,United States,40.71,-74.01
+192.0.2.32/27,San Francisco,United States,37.77,-122.42
+192.0.2.64/27,Chicago,United States,41.88,-87.63
+192.0.2.96/27,Toronto,Canada,43.65,-79.38
+192.0.2.128/27,Mexico City,Mexico,19.43,-99.13
+192.0.2.160/27,Sao Paulo,Brazil,-23.55,-46.63
+192.0.2.192/27,Buenos Aires,Argentina,-34.60,-58.38
+192.0.2.224/27,Dallas,United States,32.78,-96.80
+198.51.100.0/27,London,United Kingdom,51.51,-0.13
+198.51.100.32/27,Paris,France,48.86,2.35
+198.51.100.64/27,Berlin,Germany,52.52,13.40
+198.51.100.96/27,Amsterdam,Netherlands,52.37,4.90
+198.51.100.128/27,Stockholm,Sweden,59.33,18.07
+198.51.100.160/27,Madrid,Spain,40.42,-3.70
+198.51.100.192/27,Warsaw,Poland,52.23,21.01
+198.51.100.224/27,Dublin,Ireland,53.35,-6.26
+203.0.113.0/27,Lagos,Nigeria,6.52,3.38
+203.0.113.32/27,Johannesburg,South Africa,-26.20,28.05
+203.0.113.64/27,Dubai,United Arab Emirates,25.20,55.27
+203.0.113.96/27,Mumbai,India,19.08,72.88
+203.0.113.128/27,Singapore,Singapore,1.35,103.82
+203.0.113.160/27,Tokyo,Japan,35.68,139.69
+203.0.113.192/27,Seoul,South Korea,37.57,126.98
+203.0.113.224/27,Sydney,Australia,-33.87,151.21

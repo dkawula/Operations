@@ -1,0 +1,89 @@
+{
+  "number": "CHG0010002",
+  "short_description": "Retrospective: 19 unplanned changes on DaveAI-Store, DaveAI-APIPool, DaveAI-DocsV2Pool",
+  "description": "Michael told me it was ok",
+  "justification": "Michael told me it was ok",
+  "type": "Normal",
+  "category": "Web farm",
+  "risk": "High",
+  "impact": "Medium",
+  "u_source": "Retrospective",
+  "cmdb_ci": "",
+  "assignment_group": "Web Platform",
+  "requested_by": "CLAUDE\\labadmin",
+  "assigned_to": "CLAUDE\\labadmin",
+  "start_date": "2026-12-11T17:02:41Z",
+  "end_date": "2026-12-11T17:23:19Z",
+  "implementation_plan": "Already made outside change control: lab00-dc DaveAI-Store /debug.aspx Added by CLAUDE\\labadmin; lab00-dc DaveAI-APIPool RapidFail Modified by CLAUDE\\labadmin; lab00-dc DaveAI-DocsV2Pool State Modified by CLAUDE\\labadmin; lab00-dc DaveAI-StatusPool Identity Modified by CLAUDE\\labadmin; lab00-dc DaveAI-API /v1/health.json Modified by CLAUDE\\labadmin; lab00-dc DaveAI-API /web.config Modified by CLAUDE\\labadmin; lab00-dc DaveAI-Docs /web.config Modified by CLAUDE\\labadmin; lab00-dc DaveAI-Intranet /web.config Modified by CLAUDE\\labadmin; lab00-dc DaveAI-Store /index.html Modified by CLAUDE\\labadmin; lab00-dc DaveAI-API Settings.DirectoryBrowse Modified by CLAUDE\\labadmin; lab00-dc (server) DirectoryBrowse Modified by CLAUDE\\labadmin; lab00-dc Default Web Site Settings.DirectoryBrowse Modified by CLAUDE\\labadmin; lab00-dc DaveAI-Store Settings.DirectoryBrowse Modified by CLAUDE\\labadmin; lab00-dc DaveAI-Status Settings.DirectoryBrowse Modified by CLAUDE\\labadmin; lab00-dc DaveAI-API Settings.Headers Modified by CLAUDE\\labadmin; lab00-dc DaveAI-Intranet Settings.ErrorMode Modified by CLAUDE\\labadmin; lab00-dc DaveAI-Intranet Settings.DirectoryBrowse Modified by CLAUDE\\labadmin; lab00-dc DaveAI-Docs Settings.DirectoryBrowse Modified by CLAUDE\\labadmin; lab00-dc DaveAI-Status LogEnabled Modified by CLAUDE\\labadmin",
+  "backout_plan": "",
+  "test_plan": "",
+  "state": "Scheduled",
+  "approval": "approved",
+  "approvals": [
+    {
+      "approver": "CLAUDE\\cab.approver",
+      "state": "approved",
+      "comments": "Yes this is approved good job",
+      "sys_created_on": "2026-12-11T17:26:43Z"
+    }
+  ],
+  "approvals_required": 1,
+  "u_items": [],
+  "u_linked_detections": [
+    "121331ac86",
+    "bae90bfa1a",
+    "dac6199c78",
+    "6ec50de0ed",
+    "350e4a1a04",
+    "2c3a9c8bdc",
+    "933e83fdd1",
+    "75963b5f45",
+    "910f7b1d54",
+    "50388e51e2",
+    "772086d466",
+    "b9546f6433",
+    "bd0b80b483",
+    "c01dd2a8bc",
+    "1cb97715c7",
+    "54a5906867",
+    "cd48440cdc",
+    "e666bc7522",
+    "06e8a1aecc"
+  ],
+  "u_results": [],
+  "u_release": null,
+  "work_start": null,
+  "work_end": null,
+  "close_code": null,
+  "close_notes": null,
+  "sys_created_on": "2026-12-11T17:23:19Z",
+  "sys_created_by": "CLAUDE\\labadmin",
+  "sys_updated_on": "2026-12-11T17:26:43Z",
+  "activity": [
+    {
+      "t": "2026-12-11T17:23:19Z",
+      "by": "CLAUDE\\labadmin",
+      "action": "Created",
+      "text": "Normal change raised from Retrospective (retrospective: records a change that was already made without approval)"
+    },
+    {
+      "t": "2026-12-11T17:23:19Z",
+      "by": "system",
+      "action": "Approval requested",
+      "text": "Waiting for 1 approval(s) from CLAUDE\\GG-WebFarm-CAB"
+    },
+    {
+      "t": "2026-12-11T17:26:43Z",
+      "by": "CLAUDE\\cab.approver",
+      "action": "Approved",
+      "text": "Yes this is approved good job"
+    },
+    {
+      "t": "2026-12-11T17:26:43Z",
+      "by": "system",
+      "action": "Scheduled",
+      "text": "Approved. Work may run between 2026-12-11T17:02:41Z and 2026-12-11T17:23:19Z UTC."
+    }
+  ],
+  "u_servicenow_sys_id": null
+}

@@ -1,0 +1,26 @@
+{
+  "Theme": "--a1:#8b5cf6;--a2:#22d3ee;--a3:#f472b6",
+  "Short": "Store",
+  "Nav": [
+    [
+      "Platform",
+      "/#platform"
+    ],
+    [
+      "Pricing",
+      "/#pricing"
+    ],
+    [
+      "Enterprise",
+      "/enterprise.html"
+    ],
+    [
+      "FAQ",
+      "/faq.html"
+    ],
+    [
+      "Start free",
+      "/checkout.html?plan=team"
+    ]
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "Generated": "2026-12-11T17:32:27Z",
+  "DurationSec": 6,
+  "Servers": [
+    {
+      "Name": "lab00-dc",
+      "Status": "Online",
+      "Detail": ""
+    }
+  ],
+  "Changes": 0,
+  "Unplanned": 0,
+  "Score": 96,
+  "Failing": 5,
+  "Drift": 30,
+  "Warnings": []
+}

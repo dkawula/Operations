@@ -1,0 +1,37 @@
+[
+  {
+    "Name": "R2026.12.11.2 site push",
+    "Kind": "Release",
+    "Start": "2026-12-11T16:57:56Z",
+    "End": "2026-12-11T16:58:05Z",
+    "By": "CLAUDE\\labadmin"
+  },
+  {
+    "Name": "R2026.12.11.3 site push",
+    "Kind": "Release",
+    "Start": "2026-12-11T17:00:56Z",
+    "End": "2026-12-11T17:01:05Z",
+    "By": "CLAUDE\\labadmin"
+  },
+  {
+    "Name": "Remediation 2026-12-11 11:09",
+    "Kind": "Remediation",
+    "Start": "2026-12-11T17:09:09Z",
+    "End": "2026-12-11T17:09:19Z",
+    "By": "CLAUDE\\labadmin"
+  },
+  {
+    "Name": "Remediation 2026-12-11 11:10",
+    "Kind": "Remediation",
+    "Start": "2026-12-11T17:10:34Z",
+    "End": "2026-12-11T17:10:47Z",
+    "By": "CLAUDE\\labadmin"
+  },
+  {
+    "Name": "Remediation 2026-12-11 11:10",
+    "Kind": "Remediation",
+    "Start": "2026-12-11T17:10:53Z",
+    "End": "2026-12-11T17:11:22Z",
+    "By": "CLAUDE\\labadmin"
+  }
+]

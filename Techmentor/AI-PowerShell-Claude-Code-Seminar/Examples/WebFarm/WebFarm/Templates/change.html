@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Web Farm Change Control</title>
+<style>
+/*__CSS__*/
+.steps{display:flex;gap:0;margin:10px 0 14px;flex-wrap:wrap}
+.steps div{flex:1;min-width:90px;text-align:center;padding:6px 4px;font-size:12px;color:var(--text-secondary);border-bottom:3px solid var(--surface-3)}
+.steps div.done{color:var(--text-primary);border-bottom-color:var(--good)}
+.steps div.cur{color:var(--text-primary);font-weight:600;border-bottom-color:var(--accent)}
+.steps div.bad{color:var(--critical);font-weight:600;border-bottom-color:var(--critical)}
+.form{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px;max-width:980px}
+.form label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--text-secondary)}
+.form .full{grid-column:1/3}
+.form input,.form select,.form textarea,.act textarea,.act select,.act input{border:1px solid var(--border);background:var(--surface-1);color:var(--text-primary);padding:6px 8px;border-radius:6px;font:inherit}
+.act{border:1px solid var(--border);border-radius:8px;padding:10px 12px;margin:10px 0;background:var(--surface-2)}
+.act textarea{width:100%;margin:6px 0}
+.btn.ok{background:var(--good);border-color:var(--good);color:#fff}.btn.no{border-color:var(--critical);color:var(--critical)}
+.feed{list-style:none;margin:0;padding:0}
+.feed li{display:grid;grid-template-columns:150px 1fr;gap:10px;padding:6px 0;border-bottom:1px solid var(--grid)}
+.feed b.a{display:inline-block;min-width:92px}
+.cal{position:relative;border:1px solid var(--border);border-radius:8px;padding:28px 10px 10px;overflow:hidden}
+.cal .day{position:absolute;top:0;bottom:0;border-left:1px dashed var(--grid);font-size:11px;color:var(--text-secondary);padding:4px}
+.cal .now{position:absolute;top:0;bottom:0;border-left:2px solid var(--critical)}
+.cal .w{position:relative;height:24px;margin:4px 0;border-radius:5px;color:#fff;font-size:11px;line-height:24px;padding:0 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+.toast{position:fixed;bottom:18px;right:18px;padding:10px 14px;border-radius:8px;background:var(--text-primary);color:var(--surface-1);z-index:99;display:none;max-width:520px}
+.who{display:inline-flex;align-items:center;gap:6px}
+.who i{width:22px;height:22px;border-radius:50%;background:var(--accent);color:#fff;font-style:normal;font-size:10px;display:inline-flex;align-items:center;justify-content:center;font-weight:600}
+</style>
+</head>
+<body>
+<header>
+  <div><h1>Web Farm Change Control</h1><div class="sub" id="hdrSub">Loading…</div></div>
+  <div class="spacer"></div>
+  <span id="hdrRole"></span>
+  <a class="btn" style="text-decoration:none" href="/">Health report ↗</a>
+  <button class="btn" id="themeBtn">Theme: auto</button>
+</header>
+<nav id="tabs">
+  <button data-tab="dash" class="active">Dashboard</button>
+  <button data-tab="approvals">My approvals</button>
+  <button data-tab="list">All changes</button>
+  <button data-tab="new">New change</button>
+  <button data-tab="unauth">Unauthorized changes</button>
+  <button data-tab="settings">Policy &amp; integration</button>
+</nav>
+<main>
+  <section class="tab active" id="tab-dash"></section>
+  <section class="tab" id="tab-approvals"></section>
+  <section class="tab" id="tab-list">
+    <div class="filters">
+      <input id="fText" placeholder="Search number, description, requester…" style="min-width:260px">
+      <label>State <select id="fState"><option value="">Open</option><option value="*">All</option><option>Authorize</option><option>Scheduled</option><option>Implement</option><option>Review</option><option>Closed</option><option>Canceled</option></select></label>
+      <label>Type <select id="fType"><option value="">All</option><option>Normal</option><option>Emergency</option></select></label>
+      <label>Source <select id="fSrc"><option value="">All</option><option>HealthCheck</option><option>Release</option><option>Manual</option><option>Retrospective</option></select></label>
+      <button class="btn" id="csvBtn">Export CSV</button>
+    </div>
+    <div class="card" style="padding:0"><div class="scroll"><table id="listTbl"></table></div></div>
+  </section>
+  <section class="tab" id="tab-new"></section>
+  <section class="tab" id="tab-unauth"></section>
+  <section class="tab" id="tab-settings"></section>
+</main>
+<div class="drawer" id="drawer"></div>
+<div class="toast" id="toast"></div>
+<script>
+const TOKEN='__TOKEN__';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const lt=t=>t?new Date(t).toLocaleString([], {month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'}):'';
+const ago=t=>{if(!t)return'';const m=(Date.now()-Date.parse(t))/60000;return m<1?'just now':m<60?`${Math.round(m)} min ago`:m<1440?`${Math.round(m/60)} h ago`:`${Math.round(m/1440)} d ago`};
+const short=n=>String(n||'').replace(/^.*\\/,'');
+const who=n=>{const s=short(n).replace(/ \(via.*$/,''),i=s.split(/[.\s_-]/).filter(Boolean).map(x=>x[0]).join('').slice(0,2).toUpperCase();return`<span class="who"><i>${esc(i)}</i>${esc(s)}</span>`};
+const STATES=['New','Authorize','Scheduled','Implement','Review','Closed'];
+const SCOL={New:'var(--unknown)',Authorize:'var(--warning)',Scheduled:'var(--accent)',Implement:'var(--serious)',Review:'#8b5cf6',Closed:'var(--good)',Canceled:'var(--unknown)'};
+const pill=s=>`<span class="pill" style="border-color:${SCOL[s]};color:${SCOL[s]};font-weight:600">${esc(s==='Authorize'?'Awaiting approval':s)}</span>`;
+const sevC={Critical:'var(--sev-critical)',High:'var(--sev-high)',Medium:'var(--sev-medium)',Low:'var(--sev-low)',Info:'var(--sev-info)',Moderate:'var(--sev-medium)'};
+const sev=s=>`<span class="sev"><i style="background:${sevC[s]||'var(--unknown)'}"></i>${esc(s)}</span>`;
+let S=null, cur=null;
+async function api(p,b){const r=await fetch(p,{method:b===undefined?'GET':'POST',headers:{'X-WF-Token':TOKEN,'Content-Type':'application/json'},body:b===undefined?undefined:JSON.stringify(b)});const j=await r.json().catch(()=>({ok:false,error:'HTTP '+r.status}));if(!r.ok||j.ok===false)throw new Error(j.error||('HTTP '+r.status));return j}
+function toast(t,bad){const x=$('toast');x.textContent=t;x.style.background=bad?'var(--critical)':'';x.style.display='block';clearTimeout(x._t);x._t=setTimeout(()=>x.style.display='none',bad?7000:3500)}
+async function load(){S=await api('/api/state');render();if(cur)openChange(cur,true)}
+
+// ---------------------------------------------------------------- tabs / theme
+const tabs=[...document.querySelectorAll('#tabs button')];
+function show(t){tabs.forEach(b=>b.classList.toggle('active',b.dataset.tab===t));document.querySelectorAll('section.tab').forEach(s=>s.classList.toggle('active',s.id==='tab-'+t))}
+tabs.forEach(b=>b.onclick=()=>show(b.dataset.tab));
+const themes=['auto','light','dark'];let theme='auto';try{theme=localStorage.getItem('wf.theme')||'auto'}catch{}
+function applyTheme(){if(theme==='auto')document.documentElement.removeAttribute('data-theme');else document.documentElement.dataset.theme=theme;$('themeBtn').textContent='Theme: '+theme}
+$('themeBtn').onclick=()=>{theme=themes[(themes.indexOf(theme)+1)%3];try{localStorage.setItem('wf.theme',theme)}catch{}applyTheme()};applyTheme();
+
+// ---------------------------------------------------------------- permissions (the server enforces the same rules)
+const me=()=>S.me;
+const canApprove=c=>c.state==='Authorize'&&me().approver&&!(me().sod&&c.requested_by===me().name)&&!(c.approvals||[]).some(a=>a.approver===me().name);
+const whyNotApprove=c=>!me().approver?`Only members of ${me().approverGroups.join(', ')} can approve.`:(me().sod&&c.requested_by===me().name)?'Separation of duties: you raised this change, so someone else must approve it.':(c.approvals||[]).some(a=>a.approver===me().name)?'You have already recorded your decision.':'';
+const canWork=c=>me().name===c.requested_by||me().name===c.assigned_to||me().approver;
+const inWindow=c=>{const n=Date.now();return n<=Date.parse(c.end_date)&&(n>=Date.parse(c.start_date)||c.type==='Emergency')};
+const running=c=>(S.running||[]).includes(c.number);
+const detFor=c=>S.detections.filter(d=>d.ChangeId===c.number||(c.u_linked_detections||[]).includes(d.Id));
+const covered=()=>new Set(S.changes.filter(c=>c.state!=='Canceled').flatMap(c=>c.u_linked_detections||[]));
+
+// ---------------------------------------------------------------- render
+function render(){
+  const m=me(),C=S.changes;
+  $('hdrSub').textContent=`Signed in as ${m.name} · ${C.length} change${C.length!==1?'s':''} · approval policy: ${m.approvalsRequired} CAB approval${m.approvalsRequired>1?'s':''}${m.sod?', approver ≠ requester':''} · enforcement ${m.enforce?'ON':'OFF'}`;
+  $('hdrRole').innerHTML=m.approver?'<span class="pill ok">CAB approver</span>':'<span class="pill">Requester</span>';
+  const pend=C.filter(canApprove),unauth=S.detections.filter(d=>!d.Planned&&!covered().has(d.Id));
+  setCnt(1,pend.length);setCnt(4,unauth.length);
+  dash(unauth);approvals();list();newForm();unauthorized(unauth);settings();
+}
+function setCnt(i,n){const b=tabs[i];b.querySelector('.cnt')?.remove();if(n)b.insertAdjacentHTML('beforeend',`<span class="cnt">${n}</span>`)}
+function dash(unauth){
+  const C=S.changes,by=s=>C.filter(c=>c.state===s).length,d30=c=>Date.now()-Date.parse(c.sys_created_on)<30*864e5;
+  const closed=C.filter(c=>c.state==='Closed'&&d30(c)),succ=closed.filter(c=>c.close_code==='Successful').length;
+  const tiles=[['Awaiting approval',by('Authorize'),'need a CAB decision','approvals',by('Authorize')?'var(--warning)':''],['Scheduled',by('Scheduled'),'approved, waiting for window','list',''],['In progress',by('Implement'),'being implemented now','list',by('Implement')?'var(--serious)':''],['In review',by('Review'),'implemented, awaiting closure','list',''],
+    ['Closed (30 d)',closed.length,closed.length?`${Math.round(100*succ/closed.length)}% successful`:'none yet','list','var(--good)'],['Unauthorized changes',unauth.length,'detected, no approved change','unauth',unauth.length?'var(--critical)':'var(--good)']];
+  let h='';
+  if(unauth.length)h+=`<div class="banner"><b>${unauth.length} change${unauth.length>1?'s were':' was'} made on the farm without an approved change.</b> Investigate them and record them with a retrospective change. <a href="#" data-go="unauth">Review</a></div>`;
+  const run=C.filter(c=>c.state==='Implement');if(run.length)h+=`<div class="banner info">Implementing now: ${run.map(c=>`<a href="#${c.number}">${c.number}</a> ${esc(c.short_description)}`).join(' · ')}</div>`;
+  h+=`<div class="tiles">${tiles.map(t=>`<div class="tile" data-go="${t[3]}"><div class="k">${t[0]}</div><div class="v" style="color:${t[4]||'inherit'}">${t[1]}</div><div class="s">${esc(t[2])}</div></div>`).join('')}</div>`;
+  h+=`<div class="card"><h3>Change calendar — yesterday to the next 6 days</h3>${calendar()}</div>`;
+  h+=`<div class="grid2"><div class="card"><h3>Open changes</h3>${table(C.filter(c=>!['Closed','Canceled'].includes(c.state)).slice(0,10),true)}</div>
+    <div class="card"><h3>Recent activity</h3><ul class="feed">${C.flatMap(c=>(c.activity||[]).map(a=>({...a,n:c.number}))).sort((a,b)=>Date.parse(b.t)-Date.parse(a.t)).slice(0,14).map(a=>`<li><span class="small muted">${lt(a.t)}<br>${ago(a.t)}</span><div><a href="#${a.n}">${a.n}</a> <b class="a">${esc(a.action)}</b> ${who(a.by)}<div class="dn">${esc(a.text)}</div></div></li>`).join('')||'<li class="muted">No activity yet.</li>'}</ul></div></div>`;
+  $('tab-dash').innerHTML=h;
+}
+function calendar(){
+  const s=new Date();s.setHours(0,0,0,0);s.setDate(s.getDate()-1);const e=+s+8*864e5,span=e-s,pct=t=>Math.max(0,Math.min(100,(t-s)/span*100));
+  const W=S.changes.filter(c=>c.state!=='Canceled'&&Date.parse(c.end_date)>+s&&Date.parse(c.start_date)<e).sort((a,b)=>Date.parse(a.start_date)-Date.parse(b.start_date));
+  let h='';for(let i=0;i<8;i++){const d=new Date(+s+i*864e5);h+=`<div class="day" style="left:${i*12.5}%">${d.toLocaleDateString([], {weekday:'short',month:'short',day:'numeric'})}</div>`}
+  h+=`<div class="now" style="left:${pct(Date.now())}%"></div>`;
+  h+=W.map(c=>{const l=pct(Date.parse(c.start_date)),r=pct(Date.parse(c.end_date));return`<a href="#${c.number}" style="text-decoration:none"><div class="w" style="margin-left:${l}%;width:max(${r-l}%,150px);background:${SCOL[c.state]}" title="${esc(c.number+' '+c.short_description+' '+lt(c.start_date)+' - '+lt(c.end_date))}">${esc(c.number)} · ${esc(c.short_description)}</div></a>`}).join('')||'<p class="muted" style="margin:8px 0 0">No change windows in this period.</p>';
+  return`<div class="cal">${h}</div>`}
+function table(L,compact){
+  if(!L.length)return'<p class="muted">None.</p>';
+  return`<table><tr><th>Number</th><th>Short description</th>${compact?'':'<th>Type</th><th>Risk</th>'}<th>State</th>${compact?'':'<th>Approval</th>'}<th>Window</th><th>Requested by</th>${compact?'':'<th>Updated</th>'}</tr>${L.map(c=>`<tr class="click" data-cr="${c.number}"><td class="mono">${c.number}</td><td><b>${esc(c.short_description)}</b><div class="dn">${esc(c.u_source)}${(c.u_items||[]).length?` · ${c.u_items.length} fix${c.u_items.length>1?'es':''}`:''}</div></td>${compact?'':`<td>${c.type==='Emergency'?'<span class="pill bad">Emergency</span>':'Normal'}</td><td>${sev(c.risk)}</td>`}<td>${pill(c.state)}${running(c)?' <span class="pill warn">running…</span>':''}</td>${compact?'':`<td>${esc(c.approval)}</td>`}<td class="small">${lt(c.start_date)} →<br>${lt(c.end_date)}</td><td>${who(c.requested_by)}</td>${compact?'':`<td class="small muted">${ago(c.sys_updated_on)}</td>`}</tr>`).join('')}</table>`}
+function approvals(){
+  const C=S.changes.filter(c=>c.state==='Authorize');
+  $('tab-approvals').innerHTML=`<p class="muted">${me().approver?`You are a CAB approver (${esc(me().approverGroups.join(', '))}).`:`You are not a CAB approver. Approvers are members of ${esc(me().approverGroups.join(', '))}.`} ${me().sod?'You cannot approve changes you raised.':''}</p>`+
+   (C.length?C.map(c=>`<div class="card"><div class="row" style="justify-content:space-between"><h3 style="margin:0"><a href="#${c.number}">${c.number}</a> ${esc(c.short_description)}</h3><div>${c.type==='Emergency'?'<span class="pill bad">Emergency</span>':''}${sev(c.risk)}</div></div>
+     <div class="kv"><div>Requested by</div><div>${who(c.requested_by)} · ${ago(c.sys_created_on)}</div><div>Window</div><div>${lt(c.start_date)} → ${lt(c.end_date)}</div><div>Justification</div><div>${esc(c.justification)||'<span class="muted">—</span>'}</div><div>Backout</div><div>${esc(c.backout_plan)}</div></div>
+     ${itemsTbl(c)}${decision(c)}</div>`).join(''):'<div class="card"><p class="muted">Nothing is waiting for approval.</p></div>')}
+function itemsTbl(c){const I=c.u_items||[];return I.length?`<table><tr><th>Rule</th><th>Fix</th><th>Server / target</th><th>Current value</th></tr>${I.map(i=>`<tr><td><b>${esc(i.rule)}</b></td><td>${esc(i.title)}</td><td>${esc(i.server)} / ${esc(i.target||'(server)')}</td><td class="mono small">${esc(i.before)}</td></tr>`).join('')}</table>`:''}
+function decision(c){
+  if(c.state!=='Authorize')return'';
+  if(!canApprove(c))return`<div class="act"><b>Approval</b><div class="muted">${esc(whyNotApprove(c))}</div></div>`;
+  return`<div class="act"><b>Your decision</b><textarea id="cm-${c.number}" rows="2" placeholder="Comment (required to reject)"></textarea><div class="row"><button class="btn ok" data-act="approve" data-n="${c.number}">✓ Approve</button><button class="btn no" data-act="reject" data-n="${c.number}">✕ Reject</button></div></div>`}
+function list(){
+  const q=$('fText').value.toLowerCase(),st=$('fState').value,ty=$('fType').value,sr=$('fSrc').value;
+  const L=S.changes.filter(c=>(st==='*'||(st?c.state===st:!['Closed','Canceled'].includes(c.state)))&&(!ty||c.type===ty)&&(!sr||c.u_source===sr)&&(!q||[c.number,c.short_description,c.requested_by,c.description,(c.u_items||[]).map(i=>i.rule+' '+i.target).join(' ')].join(' ').toLowerCase().includes(q)));
+  $('listTbl').innerHTML=table(L).replace(/^<table>|<\/table>$/g,'')}
+['fText','fState','fType','fSrc'].forEach(id=>$(id).addEventListener(id==='fText'?'input':'change',list));
+$('csvBtn').onclick=()=>{const rows=[['number','short_description','type','risk','state','approval','start_date','end_date','requested_by','approvers','close_code']].concat(S.changes.map(c=>[c.number,c.short_description,c.type,c.risk,c.state,c.approval,c.start_date,c.end_date,c.requested_by,(c.approvals||[]).map(a=>a.approver+':'+a.state).join('; '),c.close_code]));
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([rows.map(r=>r.map(x=>'"'+String(x??'').replace(/"/g,'""')+'"').join(',')).join('\n')],{type:'text/csv'}));a.download='change-requests.csv';a.click()};
+
+// ---------------------------------------------------------------- new change
+const pad=n=>String(n).padStart(2,'0'),loc=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+'T'+pad(d.getHours())+':'+pad(d.getMinutes());
+function newForm(){
+  if($('nS'))return; // keep what the user typed across refreshes
+  const s=new Date(Date.now()+3600e3);s.setMinutes(0);const e=new Date(+s+2*3600e3);
+  $('tab-new').innerHTML=`<div class="card"><h3>New change request</h3><p class="muted">Use this for release pushes and manual work. Health-check fixes are raised from the <a href="/">health report</a> Fix buttons.</p>
+  <div class="form">
+   <label class="full">Short description *<input id="nS" placeholder="e.g. Release R2026.12.14 – Dave.AI store pricing page"></label>
+   <label>Type<select id="nT"><option>Normal</option><option>Emergency</option></select></label>
+   <label>Source<select id="nSrc"><option value="Release">Release push</option><option value="Manual">Manual change</option></select></label>
+   <label>Risk<select id="nR"><option>Moderate</option><option>High</option><option>Low</option></select></label>
+   <label>Impact<select id="nI"><option>Medium</option><option>High</option><option>Low</option></select></label>
+   <label>Configuration item<select id="nCI"><option value="">Web farm (all)</option>${S.sites.map(x=>`<option>${esc(x)}</option>`).join('')}</select></label>
+   <label>Assigned to<input value="${esc(me().name)}" disabled></label>
+   <label>Planned start *<input id="nB" type="datetime-local" value="${loc(s)}"></label>
+   <label>Planned end *<input id="nE" type="datetime-local" value="${loc(e)}"></label>
+   <label class="full">Description<textarea id="nD" rows="3"></textarea></label>
+   <label class="full">Business justification *<textarea id="nJ" rows="2"></textarea></label>
+   <label class="full">Implementation plan<textarea id="nP" rows="3" placeholder=".\\Publish-DaveAISites.ps1 -Release 2026.12.14 -ChangeId CHGxxxxxxx"></textarea></label>
+   <label class="full">Backout plan *<textarea id="nK" rows="2" placeholder="e.g. re-publish the previous release; golden baseline restores"></textarea></label>
+   <label class="full">Test plan<textarea id="nX" rows="2" placeholder="e.g. tracker shows 0 unplanned changes and all bindings respond"></textarea></label>
+  </div><p id="nErr" style="color:var(--critical)"></p><button class="btn pri" id="nGo">Submit for approval</button></div>`;
+  $('nGo').onclick=async()=>{const v=id=>$(id).value;
+    try{const r=await api('/api/cr',{short_description:v('nS'),type:v('nT'),source:v('nSrc'),risk:v('nR'),impact:v('nI'),cmdb_ci:v('nCI'),start_date:new Date(v('nB')).toISOString(),end_date:new Date(v('nE')).toISOString(),description:v('nD'),justification:v('nJ'),implementation_plan:v('nP'),backout_plan:v('nK'),test_plan:v('nX')});
+      $('tab-new').innerHTML='';toast(r.change.number+' submitted for approval');await load();location.hash=r.change.number}catch(x){$('nErr').textContent=x.message}}}
+
+// ---------------------------------------------------------------- unauthorized
+function unauthorized(U){
+  $('tab-unauth').innerHTML=`<div class="card"><h3>Detected changes with no approved change (last 30 days)</h3>
+   <p class="muted">The Web Farm Tracker saw these changes outside any approved change window. Investigate each one. If it should stay, record it with a retrospective change for the CAB to review; if not, raise a change to back it out.</p>
+   ${U.length?`<div class="row" style="margin-bottom:8px"><button class="btn" id="uAll">Select all</button><button class="btn pri" id="uRetro">Raise retrospective change for selected</button></div>
+   <div class="scroll"><table><tr><th></th><th>Detected</th><th>Severity</th><th>Server</th><th>Object</th><th>Change</th><th>Who</th><th>Before → after</th></tr>${U.map(d=>`<tr><td><input type="checkbox" class="uSel" value="${esc(d.Id)}"></td><td class="small">${lt(d.T)}<br><span class="muted">${ago(d.T)}</span></td><td>${sev(d.Sev)}</td><td>${esc(d.Server)}</td><td><b>${esc(d.Object)}</b><div class="dn">${esc(d.Kind)}</div></td><td>${esc(d.Item)} <span class="pill">${esc(d.Action)}</span></td><td>${d.Who?who(d.Who):'<span class="muted">unknown</span>'}<div class="dn">${esc(d.WhoSrc)}</div></td><td class="mono small">${esc(d.Before).slice(0,80)} → ${esc(d.After).slice(0,80)}</td></tr>`).join('')}</table></div>`:'<p class="muted">✓ Every detected change is covered by an approved change.</p>'}</div>`;
+  if(!U.length)return;
+  $('uAll').onclick=()=>document.querySelectorAll('.uSel').forEach(x=>x.checked=true);
+  $('uRetro').onclick=async()=>{const ids=[...document.querySelectorAll('.uSel:checked')].map(x=>x.value);if(!ids.length)return toast('Select at least one detected change',true);
+    const D=S.detections.filter(d=>ids.includes(d.Id)),why=prompt(`Retrospective change for ${ids.length} detected change(s).\nWhat happened and why? (required)`);if(!why)return;
+    try{const r=await api('/api/cr',{source:'Retrospective',short_description:`Retrospective: ${ids.length} unplanned change${ids.length>1?'s':''} on ${[...new Set(D.map(d=>d.Object))].slice(0,3).join(', ')}`,description:why,justification:why,
+      risk:D.some(d=>['Critical','High'].includes(d.Sev))?'High':'Moderate',start_date:D.map(d=>d.T).sort()[0],end_date:new Date().toISOString(),linked:ids,
+      implementation_plan:'Already made outside change control: '+D.map(d=>`${d.Server} ${d.Object} ${d.Item} ${d.Action} by ${d.Who||'unknown'}`).join('; ')});
+      toast(r.change.number+' raised');await load();location.hash=r.change.number}catch(x){toast(x.message,true)}}}
+
+// ---------------------------------------------------------------- settings
+function settings(){const m=me();
+  const map=[['number','correlation_id'],['short_description','short_description'],['description + justification','description'],['type','type (normal / emergency)'],['risk','risk'],['impact','impact (1-3)'],['state','state (-5 … 4)'],['approval / approvals','approval + sysapproval_approver records'],['start_date / end_date','start_date / end_date'],['work_start / work_end','work_start / work_end'],['implementation_plan / backout_plan / test_plan','same'],['close_code / close_notes','close_code / close_notes'],['u_items, u_results','work notes / change tasks'],['activity','work_notes journal']];
+  $('tab-settings').innerHTML=`<div class="grid2"><div class="card"><h3>Change policy</h3><div class="kv">
+   <div>Enforcement</div><div>${m.enforce?'<span class="pill ok">ON</span> -Fix and release windows refuse to run without an approved change':'<span class="pill bad">OFF</span>'}</div>
+   <div>Approvers</div><div>${esc(m.approverGroups.join(', '))}</div><div>Approvals required</div><div>${m.approvalsRequired}</div>
+   <div>Separation of duties</div><div>${m.sod?'Requester cannot approve their own change':'Off'}</div>
+   <div>Work allowed</div><div>Only when approved and inside the planned window (Emergency changes may start early)</div>
+   <div>Identity</div><div>Windows sign-in (${esc(m.name)})</div></div>
+   <p class="small muted">Edit in Config\\settings.json → ChangeControl. The same rules are enforced by ChangeControl.psm1 and Invoke-WebFarmTracker.ps1, not only by this page.</p></div>
+   <div class="card"><h3>ServiceNow integration <span class="pill">Planned</span></h3><p class="muted">Changes are stored with ServiceNow change_request field names so the integration is a sync job, not a redesign. ${m.serviceNow&&m.serviceNow.Enabled?'Enabled for '+esc(m.serviceNow.Instance):'Not connected.'}</p>
+   <table><tr><th>This tool</th><th>ServiceNow change_request</th></tr>${map.map(r=>`<tr><td class="mono">${esc(r[0])}</td><td class="mono">${esc(r[1])}</td></tr>`).join('')}</table></div></div>`}
+
+// ---------------------------------------------------------------- change detail drawer
+function steps(c){if(c.state==='Canceled')return`<div class="steps">${['New','Authorize'].map(s=>`<div class="done">${s==='Authorize'?'Approval':s}</div>`).join('')}<div class="bad">${c.approval==='rejected'?'Rejected':'Canceled'}</div></div>`;
+  const i=STATES.indexOf(c.state);return`<div class="steps">${STATES.map((s,k)=>`<div class="${k<i||c.state==='Closed'?'done':k===i?'cur':''}">${s==='Authorize'?'Approval':s}</div>`).join('')}</div>`}
+function actions(c){
+  let h=decision(c);const w=canWork(c);
+  if(c.state==='Scheduled'){h+=`<div class="act"><b>Implement</b><div class="muted">${inWindow(c)?(c.u_items||[]).length?`Runs the ${c.u_items.length} approved fix${c.u_items.length>1?'es':''} with Invoke-WebFarmTracker.ps1 -Fix -ChangeId ${c.number}, verifies each one and records the results here.`:`Opens a release window for ${c.number}. Changes the tracker detects while it is open are attributed to this change. Run the work (e.g. Publish-DaveAISites.ps1 -ChangeId ${c.number}), then mark it complete.`:Date.now()<Date.parse(c.start_date)?`The change window starts ${lt(c.start_date)}.`:'The change window has ended. Raise a new change.'}</div>
+    <div class="row" style="margin-top:6px"><button class="btn pri" data-act="implement" data-n="${c.number}" ${w&&inWindow(c)&&!running(c)?'':'disabled'}>${(c.u_items||[]).length?'Implement now':'Start work (open window)'}</button><button class="btn no" data-act="cancel" data-n="${c.number}">Cancel change</button></div></div>`}
+  if(c.state==='Implement')h+=`<div class="act"><b>${running(c)?'Implementation running…':'In progress'}</b><div class="muted">${running(c)?'Applying, re-collecting and verifying. This page refreshes on its own.':'Release window open since '+lt(c.work_start)+'.'}</div>${!running(c)&&!(c.u_items||[]).length?`<div class="row" style="margin-top:6px"><button class="btn pri" data-act="complete" data-n="${c.number}" ${w?'':'disabled'}>Work complete (close window)</button></div>`:''}</div>`;
+  if(c.state==='Review'){const bad=(c.u_results||[]).some(r=>!r.verified);h+=`<div class="act"><b>Post-implementation review</b><div class="muted">Check the results and detected changes below, then close the change.</div>
+    <div class="row" style="margin-top:6px"><select id="ccode"><option${bad?'':' selected'}>Successful</option><option${bad?' selected':''}>Successful with issues</option><option>Unsuccessful</option></select><input id="cnotes" placeholder="Closure notes" style="flex:1;min-width:240px"><button class="btn pri" data-act="close" data-n="${c.number}" ${w?'':'disabled'}>Close change</button></div></div>`}
+  if(['Authorize'].includes(c.state)&&(me().name===c.requested_by||me().approver))h+=`<div class="row" style="margin:6px 0"><button class="btn no" data-act="cancel" data-n="${c.number}">Withdraw change</button></div>`;
+  return h}
+function openChange(n,keep){
+  const c=S.changes.find(x=>x.number===n);if(!c)return;cur=n;const D=detFor(c);
+  const res=c.u_results||[];
+  $('drawer').innerHTML=`<div class="row" style="justify-content:space-between"><h2>${c.number} ${pill(c.state)} ${c.type==='Emergency'?'<span class="pill bad">Emergency</span>':''}</h2><button class="btn" id="dClose">Close ✕</button></div>
+   <div style="font-size:15px;font-weight:600">${esc(c.short_description)}</div>${steps(c)}${actions(c)}
+   <div class="kv"><div>Requested by</div><div>${who(c.requested_by)} · ${lt(c.sys_created_on)}</div><div>Source</div><div>${esc(c.u_source)}${c.cmdb_ci?' · CI '+esc(c.cmdb_ci):''}</div><div>Risk / impact</div><div>${sev(c.risk)} / ${esc(c.impact)}</div>
+   <div>Planned window</div><div>${lt(c.start_date)} → ${lt(c.end_date)} ${inWindow(c)&&['Scheduled','Implement'].includes(c.state)?'<span class="pill ok">open now</span>':''}</div>
+   <div>Actual work</div><div>${c.work_start?lt(c.work_start)+' → '+(c.work_end?lt(c.work_end):'…'):'<span class="muted">not started</span>'}</div>
+   <div>Approval</div><div>${esc(c.approval)} (${(c.approvals||[]).filter(a=>a.state==='approved').length}/${c.approvals_required})</div>
+   ${c.close_code?`<div>Closure</div><div><b>${esc(c.close_code)}</b> ${esc(c.close_notes)}</div>`:''}
+   <div>Description</div><div style="white-space:pre-wrap">${esc(c.description)||'<span class="muted">—</span>'}</div><div>Justification</div><div style="white-space:pre-wrap">${esc(c.justification)}</div>
+   <div>Implementation</div><div style="white-space:pre-wrap">${esc(c.implementation_plan)||'<span class="muted">—</span>'}</div><div>Backout</div><div style="white-space:pre-wrap">${esc(c.backout_plan)||'<span class="muted">—</span>'}</div><div>Test plan</div><div style="white-space:pre-wrap">${esc(c.test_plan)||'<span class="muted">—</span>'}</div></div>
+   ${(c.u_items||[]).length?`<div class="card"><h3>Approved scope (${c.u_items.length})</h3>${itemsTbl(c)}</div>`:''}
+   ${res.length?`<div class="card"><h3>Implementation results</h3><table><tr><th></th><th>Rule</th><th>Server / target</th><th>Before</th><th>After</th></tr>${res.map(r=>`<tr><td>${r.verified?'<span class="pill ok">✓ Verified</span>':r.result==='OK'?'<span class="pill warn">Not verified</span>':'<span class="pill bad">'+esc(r.result)+'</span>'}</td><td><b>${esc(r.rule)}</b></td><td>${esc(r.server)} / ${esc(r.target)}</td><td class="mono small rem">${esc(r.before)}</td><td class="mono small add">${esc(r.after||r.error)}</td></tr>`).join('')}</table></div>`:''}
+   <div class="card"><h3>Changes detected on the farm for this change (${D.length})</h3>${D.length?`<table><tr><th>When</th><th>Severity</th><th>Object</th><th>Change</th><th>Who</th></tr>${D.map(d=>`<tr><td class="small">${lt(d.T)}</td><td>${sev(d.Sev)}</td><td><b>${esc(d.Object)}</b> <span class="dn">${esc(d.Server)}</span></td><td>${esc(d.Item)} <span class="pill">${esc(d.Action)}</span></td><td>${d.Who?who(d.Who):'—'}</td></tr>`).join('')}</table>`:'<p class="muted">None yet. The tracker links detected changes made inside this change\'s window.</p>'}</div>
+   <div class="card"><h3>Approvals</h3>${(c.approvals||[]).length?`<table>${c.approvals.map(a=>`<tr><td>${a.state==='approved'?'<span class="pill ok">Approved</span>':'<span class="pill bad">Rejected</span>'}</td><td>${who(a.approver)}</td><td class="small">${lt(a.sys_created_on)}</td><td>${esc(a.comments)}</td></tr>`).join('')}</table>`:'<p class="muted">No decisions yet.</p>'}</div>
+   <div class="card"><h3>Activity</h3><ul class="feed">${[...(c.activity||[])].reverse().map(a=>`<li><span class="small muted">${lt(a.t)}</span><div><b class="a">${esc(a.action)}</b> ${who(a.by)}<div class="dn">${esc(a.text)}</div></div></li>`).join('')}</ul>
+    <div class="row" style="margin-top:8px"><input id="noteTxt" placeholder="Add a work note…" style="flex:1;border:1px solid var(--border);background:var(--surface-1);color:var(--text-primary);padding:6px 8px;border-radius:6px"><button class="btn" data-act="note" data-n="${c.number}">Add note</button></div></div>`;
+  $('drawer').classList.add('open');$('dClose').onclick=closeDrawer;if(!keep)$('drawer').scrollTop=0;if(location.hash!=='#'+n)history.replaceState(null,'','#'+n)}
+function closeDrawer(){$('drawer').classList.remove('open');cur=null;history.replaceState(null,'',location.pathname)}
+
+// ---------------------------------------------------------------- events
+document.addEventListener('click',async e=>{
+  const g=e.target.closest('[data-go]');if(g){e.preventDefault();show(g.dataset.go);return}
+  const r=e.target.closest('[data-cr]');if(r){openChange(r.dataset.cr);return}
+  const a=e.target.closest('[data-act]');if(!a)return;
+  const n=a.dataset.n,act=a.dataset.act,b={};
+  if(act==='approve'||act==='reject'){b.comment=($('cm-'+n)||{}).value||'';if(act==='reject'&&!b.comment.trim())return toast('Enter a reason to reject the change',true)}
+  if(act==='implement'&&!confirm(`Implement ${n} on production now?`))return;
+  if(act==='cancel'){const why=prompt('Reason for cancelling '+n+':');if(why===null)return;b.note=why}
+  if(act==='close'){b.code=$('ccode').value;b.notes=$('cnotes').value}
+  if(act==='note'){b.text=$('noteTxt').value;if(!b.text.trim())return}
+  a.disabled=true;
+  try{await api(`/api/cr/${n}/${act}`,b);toast(`${n}: ${act==='implement'?'implementation started':act+' recorded'}`);await load()}catch(x){toast(x.message,true);a.disabled=false}});
+addEventListener('hashchange',()=>{const n=location.hash.slice(1);if(/^CHG\d{7}$/.test(n)&&S)openChange(n)});
+addEventListener('keydown',e=>{if(e.key==='Escape')closeDrawer()});
+setInterval(()=>{if(S&&((S.running||[]).length||S.changes.some(c=>c.state==='Implement')))load().catch(()=>{})},4000);
+setInterval(()=>{if(S&&!document.querySelector('.drawer.open')&&!document.activeElement.matches('input,textarea,select'))load().catch(()=>{})},60000);
+load().then(()=>{const n=location.hash.slice(1);if(/^CHG\d{7}$/.test(n))openChange(n)}).catch(x=>{$('hdrSub').textContent='Cannot load: '+x.message});
+</script>
+</body>
+</html>

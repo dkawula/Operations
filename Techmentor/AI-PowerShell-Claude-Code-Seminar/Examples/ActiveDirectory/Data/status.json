@@ -1,0 +1,1 @@
+{"LastRun":"2026-12-11T09:29:03Z","Computer":"lab00-jump","RunAs":"CLAUDE\\labadmin","Mode":"Delta","Dc":"lab00-dc.claude.lab","Changes":0,"Events":0,"DurationSec":7.1,"IntervalMinutes":1,"Warnings":["WARN: Security log on lab00-dc.claude.lab wrapped before it was collected (315594 records lost). Increase the log size or poll more often."],"Version":"1.0.0"}

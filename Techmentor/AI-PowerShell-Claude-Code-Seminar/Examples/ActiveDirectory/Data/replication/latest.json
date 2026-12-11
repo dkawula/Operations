@@ -1,0 +1,1 @@
+{"Generated":"2026-12-11T09:29:10Z","Summary":{"T":"2026-12-11T09:29:10Z","DCs":1,"Unreachable":0,"Links":0,"Failing":0,"Stale":0},"DcState":[{"Dc":"lab00-dc","Host":"lab00-dc.claude.lab","Reachable":true,"Error":null,"SkewSec":-0.0,"Usn":"15664"}],"Partners":[],"Failures":[]}

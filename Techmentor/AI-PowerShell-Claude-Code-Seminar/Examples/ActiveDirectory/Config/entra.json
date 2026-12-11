@@ -1,0 +1,19 @@
+{
+  "ConditionalAccessPolicyId": null,
+  "TenantId": "bd1a40f0-d922-4977-97c0-2f852942b87e",
+  "CertThumbprint": "D7170083BA2C3F0187A3E6E77F568ABC4DA824E1",
+  "DisplayName": "AD Realtime Reporting (Desktop)",
+  "RequireMfa": true,
+  "Enforce": true,
+  "CertNotAfter": "2027-12-10T22:16:00.0000000Z",
+  "Scope": "api://9f66a668-58ba-4926-b7cd-665fcf43a598/access_as_user",
+  "ClientId": "9f66a668-58ba-4926-b7cd-665fcf43a598",
+  "Removed": false,
+  "AppObjectId": "01aa4f42-4821-4101-b407-1b36ffecfd61",
+  "ServicePrincipalId": "b917b0f9-90ff-4c3c-a630-6c76db3c455a",
+  "RedirectUri": "http://localhost:47815/auth/callback",
+  "AllowedObjectId": "cad02524-7886-473e-832e-03d24f0eb00c",
+  "AllowedUpn": "dkawula@triconelite.com",
+  "Authority": "https://login.microsoftonline.com/bd1a40f0-d922-4977-97c0-2f852942b87e",
+  "UpdatedUtc": "2026-12-10T22:16:04.4573812Z"
+}

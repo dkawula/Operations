@@ -1,0 +1,22 @@
+{
+  "Theme": "--a1:#06b6d4;--a2:#34d399;--a3:#3b82f6",
+  "Short": "API",
+  "Nav": [
+    [
+      "Overview",
+      "/"
+    ],
+    [
+      "Playground",
+      "/#playground"
+    ],
+    [
+      "Health",
+      "/v1/health.json"
+    ],
+    [
+      "Docs",
+      "http://docs.daveai.lab/"
+    ]
+  ]
+}

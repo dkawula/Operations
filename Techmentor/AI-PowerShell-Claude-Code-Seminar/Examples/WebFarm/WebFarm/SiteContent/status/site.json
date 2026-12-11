@@ -1,0 +1,18 @@
+{
+  "Theme": "--a1:#10b981;--a2:#22d3ee;--a3:#84cc16",
+  "Short": "Status",
+  "Nav": [
+    [
+      "Current",
+      "/"
+    ],
+    [
+      "History",
+      "/history.html"
+    ],
+    [
+      "Subscribe",
+      "/#subscribe"
+    ]
+  ]
+}

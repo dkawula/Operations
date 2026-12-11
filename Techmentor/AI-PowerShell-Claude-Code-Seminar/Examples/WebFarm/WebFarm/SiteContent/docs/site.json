@@ -1,0 +1,22 @@
+{
+  "Theme": "--a1:#6366f1;--a2:#ec4899;--a3:#22d3ee",
+  "Short": "Docs",
+  "Nav": [
+    [
+      "Get started",
+      "/"
+    ],
+    [
+      "Agents",
+      "/agents.html"
+    ],
+    [
+      "v2 beta",
+      "/v2/"
+    ],
+    [
+      "API",
+      "http://api.daveai.lab/"
+    ]
+  ]
+}

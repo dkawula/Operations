@@ -1,0 +1,724 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AD Realtime Change Reporting</title>
+<style>
+:root{
+  color-scheme:light;
+  --surface-1:#ffffff; --surface-2:#f6f6f6; --surface-3:#ececec; --border:#dddddd; --grid:#e8e8e8;
+  --text-primary:#191919; --text-secondary:#666666; --accent:#257de0;
+  --sev-critical:#dc3c3d; --sev-high:#f18a59; --sev-medium:#fbb315; --sev-low:#257de0; --sev-info:#b4b4b4;
+  --good:#0aac23; --warning:#fbb315; --serious:#f18a59; --critical:#dc3c3d; --unknown:#9c9c9c;
+  --add-bg:#e6f6e8; --rem-bg:#fdeaea;
+}
+@media (prefers-color-scheme: dark){
+  :root:where(:not([data-theme="light"])){
+    color-scheme:dark;
+    --surface-1:#191919; --surface-2:#222222; --surface-3:#2d2d2d; --border:#3a3a3a; --grid:#2e2e2e;
+    --text-primary:#efefef; --text-secondary:#9c9c9c; --accent:#338ced;
+    --sev-low:#338ced; --sev-info:#6b6b6b; --unknown:#7a7a7a; --add-bg:#16301b; --rem-bg:#3a1a1a;
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --surface-1:#191919; --surface-2:#222222; --surface-3:#2d2d2d; --border:#3a3a3a; --grid:#2e2e2e;
+  --text-primary:#efefef; --text-secondary:#9c9c9c; --accent:#338ced;
+  --sev-low:#338ced; --sev-info:#6b6b6b; --unknown:#7a7a7a; --add-bg:#16301b; --rem-bg:#3a1a1a;
+}
+*{box-sizing:border-box}
+body{margin:0;font:13px/1.45 "Segoe UI",system-ui,-apple-system,sans-serif;background:var(--surface-1);color:var(--text-primary)}
+header{display:flex;align-items:center;gap:16px;padding:10px 18px;border-bottom:1px solid var(--border);background:var(--surface-2);position:sticky;top:0;z-index:20}
+header h1{font-size:16px;margin:0;font-weight:600}
+header .sub{color:var(--text-secondary);font-size:12px}
+header .spacer{flex:1}
+nav{display:flex;gap:2px;padding:0 18px;border-bottom:1px solid var(--border);background:var(--surface-2);position:sticky;top:49px;z-index:19}
+nav button{border:0;background:none;color:var(--text-secondary);padding:9px 14px;font:inherit;cursor:pointer;border-bottom:2px solid transparent}
+nav button.active{color:var(--text-primary);border-bottom-color:var(--accent);font-weight:600}
+main{padding:16px 18px}
+section.tab{display:none} section.tab.active{display:block}
+.btn{border:1px solid var(--border);background:var(--surface-1);color:var(--text-primary);padding:5px 10px;border-radius:6px;font:inherit;cursor:pointer}
+.btn:hover{background:var(--surface-3)}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.filters{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+.filters input,.filters select{border:1px solid var(--border);background:var(--surface-1);color:var(--text-primary);padding:5px 8px;border-radius:6px;font:inherit}
+.filters label{color:var(--text-secondary);font-size:12px;display:flex;gap:4px;align-items:center}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;margin-bottom:16px}
+.tile{border:1px solid var(--border);border-radius:8px;padding:10px 12px;background:var(--surface-1);cursor:default}
+.tile .k{color:var(--text-secondary);font-size:12px}
+.tile .v{font-size:26px;font-weight:600;line-height:1.2}
+.tile .s{color:var(--text-secondary);font-size:11px}
+.card{border:1px solid var(--border);border-radius:8px;padding:12px;margin-bottom:16px;background:var(--surface-1)}
+.card h3{margin:0 0 8px;font-size:14px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px} @media(max-width:1100px){.grid2{grid-template-columns:1fr}}
+table{border-collapse:collapse;width:100%}
+th,td{text-align:left;padding:5px 8px;border-bottom:1px solid var(--grid);vertical-align:top}
+th{font-weight:600;color:var(--text-secondary);font-size:12px;position:sticky;top:0;background:var(--surface-1);cursor:pointer;white-space:nowrap}
+tr.click{cursor:pointer} tr.click:hover td{background:var(--surface-2)}
+.muted{color:var(--text-secondary)} .small{font-size:11px} .mono{font-family:Consolas,"Cascadia Mono",monospace;font-size:12px}
+.dn{color:var(--text-secondary);font-size:11px;word-break:break-all}
+.sev{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.sev i{width:9px;height:9px;border-radius:2px;display:inline-block}
+.pill{display:inline-block;padding:0 7px;border-radius:10px;border:1px solid var(--border);font-size:11px;white-space:nowrap;margin:1px 2px 1px 0}
+.st{display:inline-flex;gap:5px;align-items:center;white-space:nowrap}
+.st b{display:inline-flex;width:16px;height:16px;border-radius:50%;align-items:center;justify-content:center;color:#fff;font-size:11px}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(760px,96vw);background:var(--surface-1);border-left:1px solid var(--border);box-shadow:-8px 0 24px rgba(0,0,0,.15);z-index:50;overflow:auto;padding:16px 18px;display:none}
+.drawer.open{display:block}
+.drawer h2{margin:0 0 4px;font-size:17px}
+.kv{display:grid;grid-template-columns:140px 1fr;gap:3px 10px;margin:10px 0}
+.kv div:nth-child(odd){color:var(--text-secondary)}
+.add{background:var(--add-bg)} .rem{background:var(--rem-bg)}
+.val{font-family:Consolas,"Cascadia Mono",monospace;font-size:12px;word-break:break-all;white-space:pre-wrap}
+.tip{position:fixed;pointer-events:none;background:var(--surface-1);border:1px solid var(--border);border-radius:6px;padding:6px 9px;font-size:12px;box-shadow:0 4px 14px rgba(0,0,0,.15);z-index:60;display:none;max-width:380px}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--text-secondary);margin:4px 0 8px}
+.legend span{display:inline-flex;gap:5px;align-items:center}
+.legend i{width:10px;height:10px;border-radius:2px;display:inline-block}
+.banner{padding:8px 12px;border-radius:6px;margin-bottom:12px;border:1px solid var(--critical);color:var(--text-primary);background:var(--rem-bg)}
+.mapwrap{display:grid;grid-template-columns:1fr 360px;gap:12px} @media(max-width:1100px){.mapwrap{grid-template-columns:1fr}}
+#map{width:100%;height:72vh;border:1px solid var(--border);border-radius:8px;background:var(--surface-2);cursor:grab;touch-action:none}
+#mapSide{border:1px solid var(--border);border-radius:8px;padding:12px;height:72vh;overflow:auto}
+#mapSide h3{margin:0 0 6px}
+.matrix td,.matrix th{text-align:center;padding:3px 5px;border:1px solid var(--grid);font-size:12px}
+.matrix th.rh{text-align:right}
+.matrix td.c{cursor:default;font-weight:600}
+.scroll{overflow:auto;max-height:70vh}
+.more{margin:10px 0;text-align:center}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>AD Realtime Change Reporting</h1>
+    <div class="sub" id="hdrSub"></div>
+  </div>
+  <div class="spacer"></div>
+  <span id="hdrStatus" class="small"></span>
+  <label class="small muted"><input type="checkbox" id="autoRefresh"> Auto-refresh</label>
+  <button class="btn" id="themeBtn" title="Theme">Theme: auto</button>
+</header>
+<nav id="tabs">
+  <button data-tab="overview">Overview</button>
+  <button data-tab="changes">Changes</button>
+  <button data-tab="events">Audit events (who)</button>
+  <button data-tab="map">Sites &amp; Services map</button>
+  <button data-tab="repl">Replication health</button>
+  <button data-tab="health">Collector</button>
+</nav>
+<main>
+  <div id="staleBanner"></div>
+  <section class="tab" id="tab-overview"></section>
+  <section class="tab" id="tab-changes">
+    <div class="filters">
+      <input id="fText" placeholder="Search name, DN, attribute, value..." size="34">
+      <label>Min severity <select id="fSev"><option>Info</option><option selected>Low</option><option>Medium</option><option>High</option><option>Critical</option></select></label>
+      <label>Type <select id="fType"><option value="">All</option></select></label>
+      <label>Class <select id="fCls"><option value="">All</option></select></label>
+      <label>Partition <select id="fPart"><option value="">All</option></select></label>
+      <label>Who <input id="fWho" size="14"></label>
+      <label>From <input id="fFrom" type="date"></label>
+      <label>To <input id="fTo" type="date"></label>
+      <button class="btn" id="fClear">Clear</button>
+      <button class="btn" id="fCsv">Export CSV</button>
+      <span class="muted small" id="fCount"></span>
+    </div>
+    <div id="fObj"></div>
+    <div class="scroll"><table id="chgTable"></table></div>
+    <div class="more"><button class="btn" id="chgMore">Show more</button></div>
+  </section>
+  <section class="tab" id="tab-events">
+    <div class="filters">
+      <input id="eText" placeholder="Search object, attribute, value..." size="34">
+      <label>Event <select id="eId"><option value="">All</option></select></label>
+      <label>DC <select id="eDc"><option value="">All</option></select></label>
+      <label>Who <input id="eWho" size="14"></label>
+      <button class="btn" id="eCsv">Export CSV</button>
+      <span class="muted small" id="eCount"></span>
+    </div>
+    <div class="scroll"><table id="evTable"></table></div>
+    <div class="more"><button class="btn" id="evMore">Show more</button></div>
+  </section>
+  <section class="tab" id="tab-map">
+    <div class="filters">
+      <label><input type="checkbox" id="lLinks" checked> Site links</label>
+      <label><input type="checkbox" id="lConn"> Replication connections</label>
+      <label><input type="checkbox" id="lSubnets"> Subnets</label>
+      <label><input type="checkbox" id="lChanged" checked> Highlight changes (24h)</label>
+      <button class="btn" id="mLayout">Auto-layout</button>
+      <button class="btn" id="mFit">Fit</button>
+      <button class="btn" id="mSvg">Export SVG</button>
+      <button class="btn" id="mPng">Export PNG</button>
+      <button class="btn" id="mDrawio" title="Open in diagrams.net / draw.io; export from there to Visio (.vsdx)">Export draw.io (Visio)</button>
+    </div>
+    <div class="legend" id="mapLegend"></div>
+    <div class="mapwrap">
+      <svg id="map" xmlns="http://www.w3.org/2000/svg"></svg>
+      <div id="mapSide"></div>
+    </div>
+  </section>
+  <section class="tab" id="tab-repl"></section>
+  <section class="tab" id="tab-health"></section>
+</main>
+<div class="drawer" id="drawer"></div>
+<div class="tip" id="tip"></div>
+
+<script type="application/json" id="ad-data">__AD_DATA__</script>
+<script>
+"use strict";
+const D = JSON.parse(document.getElementById('ad-data').textContent);
+const $ = (s, r = document) => r.querySelector(s);
+const esc = s => s == null ? '' : String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const SEV = ['Info','Low','Medium','High','Critical'];
+const sevRank = s => SEV.indexOf(s);
+const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const sevColor = s => css('--sev-' + String(s).toLowerCase());
+const fmt = iso => iso ? new Date(iso).toLocaleString() : '';
+const fmtDate = d => d.toISOString().slice(0, 10);
+function ago(iso){ if(!iso) return ''; const m = (Date.now() - Date.parse(iso)) / 60000;
+  if (m < 1) return 'just now'; if (m < 60) return Math.round(m) + ' min ago'; if (m < 1440) return Math.round(m/60) + ' h ago'; return Math.round(m/1440) + ' d ago'; }
+const sevHtml = s => `<span class="sev"><i style="background:${sevColor(s)}"></i>${esc(s)}</span>`;
+const STATUS = { OK:['good','✓','OK'], Stale:['warning','!','Stale'], Failing:['critical','✕','Failing'], Unknown:['unknown','?','Unknown'],
+                 Pass:['good','✓','Pass'], Warn:['warning','!','Warn'], Fail:['critical','✕','Fail'], Info:['unknown','i','Info'] };
+const stHtml = s => { const x = STATUS[s] || STATUS.Unknown; return `<span class="st"><b style="background:var(--${x[0]})">${x[1]}</b>${x[2]}</span>`; };
+const tip = $('#tip');
+function showTip(html, ev){ tip.innerHTML = html; tip.style.display = 'block'; const r = tip.getBoundingClientRect();
+  let x = ev.clientX + 14, y = ev.clientY + 14; if (x + r.width > innerWidth) x = ev.clientX - r.width - 14; if (y + r.height > innerHeight) y = ev.clientY - r.height - 14;
+  tip.style.left = x + 'px'; tip.style.top = y + 'px'; }
+const hideTip = () => tip.style.display = 'none';
+function download(name, text, type){ const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], {type})); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); }
+function toCsv(rows, cols){ const q = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+  return [cols.map(c => q(c[0])).join(',')].concat(rows.map(r => cols.map(c => q(c[1](r))).join(','))).join('\r\n'); }
+
+// ---------- persisted UI state
+const ST = Object.assign({ tab:'overview', f:{}, e:{} }, JSON.parse(sessionStorage.getItem('adrt') || '{}'));
+const save = () => sessionStorage.setItem('adrt', JSON.stringify(ST));
+
+// ---------- data prep
+const changes = (D.changes || []).filter(c => c && c.T).sort((a, b) => b.T.localeCompare(a.T));
+const events  = (D.events || []).filter(e => e && e.T).sort((a, b) => b.T.localeCompare(a.T));
+const T = D.topology || null, R = D.replication || null;
+const names = D.names || {}, gpos = D.gpos || {};
+const evIdx = new Map();
+for (const e of events) for (const k of [e.Guid, e.Sid]) if (k) { const key = k.toLowerCase(); if (!evIdx.has(key)) evIdx.set(key, []); evIdx.get(key).push(e); }
+for (const c of changes) {
+  const t = Date.parse(c.T), seen = new Set(), out = [];
+  for (const k of [c.Guid, c.Sid]) if (k) for (const e of (evIdx.get(k.toLowerCase()) || [])) {
+    if (seen.has(e)) continue; if (Math.abs(Date.parse(e.T) - t) <= 15 * 60000) { seen.add(e); out.push(e); } }
+  c._ev = out.sort((a, b) => a.T.localeCompare(b.T));
+  c._who = [...new Set(out.map(e => e.Who).filter(Boolean))].join(', ');
+  c._attrs = (c.Attrs || []).map(a => a.N).join(', ');
+}
+const EV = {1102:'Security log cleared',4706:'Trust created',4707:'Trust removed',4716:'Trust modified',4720:'User created',4722:'User enabled',4723:'Password change attempt',
+  4724:'Password reset',4725:'User disabled',4726:'User deleted',4727:'Global group created',4728:'Member added to global group',4729:'Member removed from global group',
+  4730:'Global group deleted',4731:'Local group created',4732:'Member added to local group',4733:'Member removed from local group',4734:'Local group deleted',4735:'Local group changed',
+  4737:'Global group changed',4738:'User changed',4739:'Domain policy changed',4740:'Account locked out',4741:'Computer created',4742:'Computer changed',4743:'Computer deleted',
+  4754:'Universal group created',4755:'Universal group changed',4756:'Member added to universal group',4757:'Member removed from universal group',4758:'Universal group deleted',
+  4764:'Group type changed',4767:'Account unlocked',4780:'ACL set on admin accounts (SDProp)',4781:'Account renamed',4794:'DSRM password set',5136:'Directory object modified',
+  5137:'Directory object created',5138:'Directory object undeleted',5139:'Directory object moved',5141:'Directory object deleted'};
+const EV_SEV = {1102:'Critical',4706:'Critical',4707:'Critical',4716:'Critical',4794:'Critical',4739:'High',4728:'Medium',4732:'Medium',4756:'Medium',4729:'Medium',4733:'Medium',4757:'Medium',
+  4720:'Medium',4726:'Medium',4741:'Medium',4743:'Medium',5137:'Medium',5139:'Medium',5141:'Medium',4724:'Low',4740:'Low'};
+const evSev = e => { let s = EV_SEV[e.Id] || 'Low'; if ([4728,4732,4756,4729,4733,4757].includes(e.Id) && /admins|operators|administrators|enterprise|schema/i.test(e.Tgt || '')) s = 'Critical'; return s; };
+const REPL_ERR = {0:'Success',5:'Access denied',58:'Server cannot perform the operation',1256:'Remote system not available',1722:'RPC server unavailable (network/firewall/DC down)',
+  1727:'RPC call failed and did not execute',1753:'No endpoints available from endpoint mapper (firewall)',1818:'RPC call cancelled (timeout)',1908:'Could not find the domain controller',
+  1396:'Logon failure: target account name incorrect (SPN/Kerberos)',8240:'No such object on server',8333:'Directory object not found',8418:'Schema mismatch',8446:'Out of memory',
+  8451:'Database error on DC',8452:'Naming context is being removed',8453:'Replication access denied',8456:'Source DC is rejecting replication (outbound disabled)',
+  8457:'Destination DC is rejecting replication (inbound disabled)',8464:'Synchronization attempt failed',8477:'Replication request postponed',
+  8524:'DNS lookup failure (check DNS / _msdcs CNAME)',8545:'Object moved / cross-domain move in progress',8606:'Insufficient attributes (lingering objects)',
+  8614:'Not replicated for longer than tombstone lifetime',8589:'Cannot find DNS name of source',[-2146893022]:'Target principal name incorrect (Kerberos/secure channel)'};
+const errText = c => c == null ? '' : (c == 0 ? '0' : `${c} – ${REPL_ERR[c] || 'see "net helpmsg ' + c + '"'}`);
+
+// ---------- value decoding
+const FT_ATTRS = new Set(['pwdLastSet','accountExpires','lockoutTime','lastLogonTimestamp','badPasswordTime','lastLogon','msDS-LastSuccessfulInteractiveLogonTime']);
+const FLAGS = {
+  userAccountControl:{2:'ACCOUNTDISABLE',8:'HOMEDIR_REQUIRED',16:'LOCKOUT',32:'PASSWD_NOTREQD',64:'PASSWD_CANT_CHANGE',128:'ENCRYPTED_TEXT_PWD_ALLOWED',512:'NORMAL_ACCOUNT',2048:'INTERDOMAIN_TRUST',4096:'WORKSTATION_TRUST',8192:'SERVER_TRUST (DC)',65536:'DONT_EXPIRE_PASSWORD',131072:'MNS_LOGON',262144:'SMARTCARD_REQUIRED',524288:'TRUSTED_FOR_DELEGATION',1048576:'NOT_DELEGATED',2097152:'USE_DES_KEY_ONLY',4194304:'DONT_REQ_PREAUTH',8388608:'PASSWORD_EXPIRED',16777216:'TRUSTED_TO_AUTH_FOR_DELEGATION',67108864:'PARTIAL_SECRETS (RODC)'},
+  'nTDSDSA.options':{1:'IS_GC',2:'DISABLE_INBOUND_REPL',4:'DISABLE_OUTBOUND_REPL',8:'DISABLE_NTDSCONN_XLATE',16:'DISABLE_SPN_REGISTRATION'},
+  'siteLink.options':{1:'USE_NOTIFY (change notification)',2:'TWOWAY_SYNC',4:'DISABLE_COMPRESSION'},
+  'nTDSConnection.options':{1:'IS_GENERATED (KCC)',2:'TWOWAY_SYNC',4:'OVERRIDE_NOTIFY_DEFAULT',8:'USE_NOTIFY',16:'DISABLE_INTERSITE_COMPRESSION',32:'USER_OWNED_SCHEDULE',64:'RODC_TOPOLOGY'},
+  'nTDSSiteSettings.options':{1:'AUTO_TOPOLOGY_DISABLED',2:'TOPL_CLEANUP_DISABLED',4:'TOPL_MIN_HOPS_DISABLED',8:'TOPL_DETECT_STALE_DISABLED',16:'INTER_SITE_AUTO_TOPOLOGY_DISABLED',32:'GROUP_CACHING_ENABLED',64:'FORCE_KCC_WHISTLER_BEHAVIOR',256:'RAND_BH_SELECTION_DISABLED',512:'SCHEDULE_HASHING_ENABLED',1024:'REDUNDANT_SERVER_TOPOLOGY_ENABLED'},
+  'interSiteTransport.options':{1:'IGNORE_SCHEDULES',2:'BRIDGES_REQUIRED (bridge-all OFF)'}
+};
+const WK = {DA:'Domain Admins',EA:'Enterprise Admins',SA:'Schema Admins',BA:'BUILTIN\\Administrators',SY:'SYSTEM',AU:'Authenticated Users',WD:'Everyone',CO:'Creator Owner',
+  ED:'Enterprise Domain Controllers',DD:'Domain Controllers',PS:'Self',AO:'Account Operators',PO:'Print Operators',SO:'Server Operators',BO:'Backup Operators',RU:'Pre-Win2000 Compatible Access',
+  DU:'Domain Users',DC:'Domain Computers',CA:'Cert Publishers',LA:'Administrator',RO:'Enterprise RODCs',AN:'Anonymous'};
+const sidName = s => names[s] || names[String(s).toUpperCase()] || null;
+function flagText(map, v){ const n = Number(v); if (!map || !isFinite(n)) return null; const out = []; for (const k of Object.keys(map)) if (n & Number(k)) out.push(map[k]); return out.join(' | ') || '(none)'; }
+function decode(attr, v, cls){
+  if (v == null) return '<span class="muted">(empty)</span>';
+  let s = String(v), extra = '';
+  if (FT_ATTRS.has(attr) && /^\d{6,}$/.test(s)) { const n = Number(s); extra = (n === 0 || s === '9223372036854775807') ? 'never / not set' : new Date(n / 1e4 - 11644473600000).toLocaleString(); }
+  else if (attr === 'userAccountControl') extra = flagText(FLAGS.userAccountControl, s);
+  else if (attr === 'options' && FLAGS[cls + '.options']) extra = flagText(FLAGS[cls + '.options'], s);
+  else if (attr === 'versionNumber' && cls === 'groupPolicyContainer') { const n = Number(s); extra = `user v${Math.floor(n / 65536)}, computer v${n % 65536}`; }
+  else if (attr === 'gPLink') { const l = []; s.replace(/\[LDAP:\/\/cn=\{([^}]+)\},[^;]*;(\d)\]/gi, (m, g, f) => { l.push((gpos[g.toLowerCase()] || '{' + g + '}') + (f & 1 ? ' (link disabled)' : '') + (f & 2 ? ' (enforced)' : '')); }); extra = l.join(' → '); }
+  else if (/^S-1-5-21-[\d-]+$/.test(s) && sidName(s)) extra = sidName(s);
+  else if (attr === 'nTSecurityDescriptor') s = s.replace(/;(S-1-5-21-[\d-]+|[A-Z]{2})\)$/, (m, t) => `;${t})  → ${sidName(t) || WK[t] || t}`);
+  return `<span class="val">${esc(s)}</span>` + (extra ? `<div class="small muted">${esc(extra)}</div>` : '');
+}
+
+// ---------- header, tabs, theme, refresh
+const st = D.status || {};
+$('#hdrSub').textContent = `${D.meta.Domain || ''} · generated ${fmt(D.meta.Generated)} · window ${fmt(D.meta.From)} – ${fmt(D.meta.To)}`;
+const lastRunAge = st.LastRun ? (Date.now() - Date.parse(st.LastRun)) / 60000 : Infinity;
+const stale = D.meta.Live && lastRunAge > 3 * (st.IntervalMinutes || D.meta.Interval || 5);
+{ const nw = (st.Warnings || []).length, x = STATUS[stale ? 'Fail' : (nw ? 'Warn' : 'Pass')];
+  $('#hdrStatus').innerHTML = st.LastRun ? `<span class="st"><b style="background:var(--${x[0]})">${x[1]}</b>Last collection ${ago(st.LastRun)}${nw ? ` · ${nw} warning${nw > 1 ? 's' : ''} (see Collector tab)` : ''}</span>` : ''; }
+if (stale) $('#staleBanner').innerHTML = `<div class="banner"><b>Collector is not running.</b> The last successful collection was ${ago(st.LastRun)} (interval ${st.IntervalMinutes || D.meta.Interval} min). Check the scheduled task "AD Change Tracker" and Logs\\collector-*.log.</div>`;
+const themeBtn = $('#themeBtn'), themes = ['auto','light','dark'];
+function applyTheme(t){ if (t === 'auto') document.documentElement.removeAttribute('data-theme'); else document.documentElement.setAttribute('data-theme', t); themeBtn.textContent = 'Theme: ' + t; }
+let theme = localStorage.getItem('adrt-theme') || 'auto'; applyTheme(theme);
+themeBtn.onclick = () => { theme = themes[(themes.indexOf(theme) + 1) % 3]; localStorage.setItem('adrt-theme', theme); applyTheme(theme); renderActive(true); };
+const ar = $('#autoRefresh'); ar.checked = D.meta.Live && localStorage.getItem('adrt-ar') !== '0'; ar.disabled = !D.meta.Live;
+let refreshTimer = null;
+function armRefresh(){ clearTimeout(refreshTimer); if (ar.checked) refreshTimer = setTimeout(() => { save(); location.reload(); }, (D.meta.Refresh || 60) * 1000); }
+ar.onchange = () => { localStorage.setItem('adrt-ar', ar.checked ? '1' : '0'); armRefresh(); }; armRefresh();
+const rendered = {};
+function showTab(t){ ST.tab = t; save();
+  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('active', b.dataset.tab === t));
+  document.querySelectorAll('section.tab').forEach(s => s.classList.toggle('active', s.id === 'tab-' + t));
+  renderActive(false); }
+function renderActive(force){ const t = ST.tab; if (rendered[t] && !force) return; rendered[t] = true;
+  ({overview:renderOverview, changes:renderChanges, events:renderEvents, map:renderMap, repl:renderRepl, health:renderHealth})[t](); }
+$('#tabs').onclick = e => { if (e.target.dataset.tab) showTab(e.target.dataset.tab); };
+
+// ---------- charts (SVG)
+function stackedBars(el, days, title){
+  const W = Math.max(480, el.clientWidth || 800), H = 240, m = {l:36, r:10, t:10, b:26};
+  const sevs = ['Critical','High','Medium','Low','Info'];
+  const max = Math.max(1, ...days.map(d => sevs.reduce((s, k) => s + d[k], 0)));
+  const nice = Math.pow(10, Math.floor(Math.log10(max))); const top = Math.ceil(max / nice) * nice;
+  const bw = (W - m.l - m.r) / days.length, w = Math.max(2, Math.min(28, bw * 0.7));
+  const y = v => H - m.b - (v / top) * (H - m.t - m.b);
+  let g = '';
+  for (let i = 0; i <= 4; i++) { const v = top * i / 4, yy = y(v); g += `<line x1="${m.l}" x2="${W - m.r}" y1="${yy}" y2="${yy}" stroke="${css('--grid')}"/><text x="${m.l - 6}" y="${yy + 4}" text-anchor="end" font-size="11" fill="${css('--text-secondary')}">${Math.round(v)}</text>`; }
+  days.forEach((d, i) => {
+    const x = m.l + i * bw + (bw - w) / 2; let base = 0; const segs = sevs.slice().reverse().filter(k => d[k] > 0);
+    segs.forEach((k, j) => { const y0 = y(base), y1 = y(base + d[k]); const h = Math.max(0, y0 - y1 - (j < segs.length - 1 ? 2 : 0));
+      const r = j === segs.length - 1 ? Math.min(4, w / 2, h) : 0;
+      g += `<path d="M${x},${y1 + h + (j < segs.length - 1 ? 0 : 0)} V${y1 + r} Q${x},${y1} ${x + r},${y1} H${x + w - r} Q${x + w},${y1} ${x + w},${y1 + r} V${y1 + h} Z" fill="${sevColor(k)}"/>`;
+      base += d[k]; });
+    if (i % Math.ceil(days.length / 8) === 0) g += `<text x="${x + w / 2}" y="${H - 8}" text-anchor="middle" font-size="11" fill="${css('--text-secondary')}">${d.date.slice(5)}</text>`;
+    g += `<rect class="hit" data-i="${i}" x="${m.l + i * bw}" y="${m.t}" width="${bw}" height="${H - m.t - m.b}" fill="transparent"/>`;
+  });
+  el.innerHTML = `<div class="legend">${sevs.map(k => `<span><i style="background:${sevColor(k)}"></i>${k}</span>`).join('')}</div><svg width="${W}" height="${H}" role="img" aria-label="${esc(title)}">${g}<line x1="${m.l}" x2="${W - m.r}" y1="${H - m.b}" y2="${H - m.b}" stroke="${css('--border')}"/></svg>`;
+  el.querySelectorAll('.hit').forEach(r => { r.onmousemove = ev => { const d = days[r.dataset.i];
+    showTip(`<b>${d.date}</b><br>` + sevs.filter(k => d[k]).map(k => `${sevHtml(k)} ${d[k]}`).join('<br>') + (sevs.some(k => d[k]) ? '' : '<span class="muted">No changes</span>'), ev); };
+    r.onmouseleave = hideTip; r.onclick = () => { const d = days[r.dataset.i]; Object.assign(ST.f, {from:d.date, to:d.date, sev:'Info'}); save(); rendered.changes = false; showTab('changes'); }; });
+}
+function lineChart(el, pts, label){
+  const W = Math.max(480, el.clientWidth || 800), H = 180, m = {l:36, r:10, t:10, b:24};
+  if (!pts.length) { el.innerHTML = '<div class="muted">No trend data yet.</div>'; return; }
+  const t0 = Date.parse(pts[0].T), t1 = Math.max(t0 + 1, Date.parse(pts[pts.length - 1].T));
+  const max = Math.max(1, ...pts.map(p => p.v));
+  const x = t => m.l + (t - t0) / (t1 - t0) * (W - m.l - m.r), y = v => H - m.b - v / max * (H - m.t - m.b);
+  let g = '';
+  for (let i = 0; i <= 2; i++) { const v = Math.round(max * i / 2), yy = y(v); g += `<line x1="${m.l}" x2="${W - m.r}" y1="${yy}" y2="${yy}" stroke="${css('--grid')}"/><text x="${m.l - 6}" y="${yy + 4}" text-anchor="end" font-size="11" fill="${css('--text-secondary')}">${v}</text>`; }
+  g += `<path d="${pts.map((p, i) => (i ? 'L' : 'M') + x(Date.parse(p.T)).toFixed(1) + ',' + y(p.v).toFixed(1)).join('')}" fill="none" stroke="${css('--accent')}" stroke-width="2"/>`;
+  g += `<text x="${m.l}" y="${H - 6}" font-size="11" fill="${css('--text-secondary')}">${new Date(t0).toLocaleString()}</text><text x="${W - m.r}" y="${H - 6}" text-anchor="end" font-size="11" fill="${css('--text-secondary')}">${new Date(t1).toLocaleString()}</text>`;
+  g += `<line id="xh" y1="${m.t}" y2="${H - m.b}" stroke="${css('--text-secondary')}" stroke-dasharray="3 3" visibility="hidden"/><rect id="ov" x="${m.l}" y="${m.t}" width="${W - m.l - m.r}" height="${H - m.t - m.b}" fill="transparent"/>`;
+  el.innerHTML = `<svg width="${W}" height="${H}" role="img" aria-label="${esc(label)}">${g}</svg>`;
+  const ov = el.querySelector('#ov'), xh = el.querySelector('#xh');
+  ov.onmousemove = ev => { const r = ov.getBoundingClientRect(); const t = t0 + (ev.clientX - r.left) / r.width * (t1 - t0);
+    let best = pts[0]; for (const p of pts) if (Math.abs(Date.parse(p.T) - t) < Math.abs(Date.parse(best.T) - t)) best = p;
+    const xx = x(Date.parse(best.T)); xh.setAttribute('x1', xx); xh.setAttribute('x2', xx); xh.setAttribute('visibility', 'visible');
+    showTip(`<b>${fmt(best.T)}</b><br>${esc(label)}: ${best.v}<br><span class="muted">failing ${best.f}, stale ${best.s}, unreachable DCs ${best.u}</span>`, ev); };
+  ov.onmouseleave = () => { hideTip(); xh.setAttribute('visibility', 'hidden'); };
+}
+
+// ---------- overview
+function renderOverview(){
+  const el = $('#tab-overview'), now = Date.now(), d1 = c => now - Date.parse(c.T) <= 864e5;
+  const c24 = changes.filter(d1), hi24 = c24.filter(c => sevRank(c.Sev) >= 3), del24 = c24.filter(c => c.Type === 'Deleted');
+  const rs = (R && R.Summary) || {}, fails = (D.rules || []).filter(r => r.Sev === 'Fail');
+  const tile = (k, v, s, color) => `<div class="tile"><div class="k">${k}</div><div class="v" ${color ? `style="color:var(--${color})"` : ''}>${v}</div><div class="s">${s || ''}</div></div>`;
+  let h = `<div class="tiles">
+    ${tile('Changes (24h)', c24.length, `${changes.length} in report window`)}
+    ${tile('High / Critical (24h)', hi24.length, hi24.filter(c => c.Sev === 'Critical').length + ' critical', hi24.length ? 'critical' : '')}
+    ${tile('Deletions (24h)', del24.length, '')}
+    ${tile('Replication links failing', rs.Failing ?? '–', `${rs.Stale ?? 0} stale · ${rs.Links ?? 0} partner links`, rs.Failing ? 'critical' : (rs.Stale ? 'warning' : ''))}
+    ${tile('DCs unreachable', rs.Unreachable ?? '–', `${rs.DCs ?? 0} DCs checked`, rs.Unreachable ? 'critical' : '')}
+    ${tile('Topology checks failing', fails.length, (D.rules || []).filter(r => r.Sev === 'Warn').length + ' warnings', fails.length ? 'critical' : '')}
+    ${tile('Audit events (24h)', events.filter(d1).length, `${new Set(events.filter(d1).map(e => e.Who)).size} distinct accounts`)}
+  </div>`;
+  h += `<div class="card"><h3>Changes per day by severity (last 30 days)</h3><div id="ovChart"></div><div class="small muted">Click a day to open its changes.</div></div>`;
+  const who = {}; for (const c of changes) for (const w of (c._who ? c._who.split(', ') : ['(unattributed)'])) who[w] = (who[w] || 0) + 1;
+  const objs = {}; for (const c of changes) { const k = c.Guid || c.Dn; objs[k] = objs[k] || {c, n:0}; objs[k].n++; }
+  h += `<div class="grid2"><div class="card"><h3>Recent High &amp; Critical changes</h3><table>${changes.filter(c => sevRank(c.Sev) >= 3).slice(0, 15).map(c =>
+      `<tr class="click" data-id="${c.Id}"><td class="small">${ago(c.T)}</td><td>${sevHtml(c.Sev)}</td><td>${esc(c.Name)}<div class="small muted">${esc((c.Why || []).join('; '))}</div></td></tr>`).join('') || '<tr><td class="muted">None in window.</td></tr>'}</table></div>
+    <div><div class="card"><h3>Who made changes (from correlated audit events)</h3><table>${Object.entries(who).sort((a, b) => b[1] - a[1]).slice(0, 10).map(([w, n]) =>
+      `<tr><td>${esc(w)}</td><td style="text-align:right">${n}</td></tr>`).join('') || '<tr><td class="muted">No data.</td></tr>'}</table></div>
+    <div class="card"><h3>Most-changed objects</h3><table>${Object.values(objs).sort((a, b) => b.n - a.n).slice(0, 10).map(o =>
+      `<tr class="click" data-guid="${esc(o.c.Guid)}"><td>${esc(o.c.Name)} <span class="muted small">${esc(o.c.Cls)}</span></td><td style="text-align:right">${o.n}</td></tr>`).join('') || '<tr><td class="muted">No data.</td></tr>'}</table></div></div></div>`;
+  el.innerHTML = h;
+  const days = []; for (let i = 29; i >= 0; i--) { const d = new Date(now - i * 864e5); days.push({date:fmtDate(d), Critical:0, High:0, Medium:0, Low:0, Info:0}); }
+  const byDate = Object.fromEntries(days.map(d => [d.date, d]));
+  for (const c of changes) { const d = byDate[c.T.slice(0, 10)]; if (d) d[c.Sev] = (d[c.Sev] || 0) + 1; }
+  stackedBars($('#ovChart'), days, 'Changes per day by severity');
+  el.querySelectorAll('tr[data-id]').forEach(r => r.onclick = () => openChange(r.dataset.id));
+  el.querySelectorAll('tr[data-guid]').forEach(r => r.onclick = () => { ST.f = {guid:r.dataset.guid, sev:'Info'}; save(); rendered.changes = false; showTab('changes'); });
+}
+
+// ---------- changes
+let chgLimit = 200, chgSort = {k:'T', d:-1}, chgRows = [];
+const fEls = {text:'#fText', sev:'#fSev', type:'#fType', cls:'#fCls', part:'#fPart', who:'#fWho', from:'#fFrom', to:'#fTo'};
+function fillSelect(sel, vals){ const s = $(sel), cur = s.value; for (const v of [...new Set(vals)].filter(Boolean).sort()) { const o = document.createElement('option'); o.textContent = v; s.appendChild(o); } s.value = cur; }
+let changesInit = false;
+function renderChanges(){
+  if (!changesInit) { changesInit = true;
+    fillSelect('#fType', changes.map(c => c.Type)); fillSelect('#fCls', changes.map(c => c.Cls)); fillSelect('#fPart', changes.map(c => c.Part));
+    for (const [k, s] of Object.entries(fEls)) $(s).oninput = () => { ST.f[k] = $(s).value; save(); chgLimit = 200; drawChanges(); };
+    $('#fClear').onclick = () => { ST.f = {}; save(); renderChanges(); };
+    $('#fCsv').onclick = () => download('ad-changes.csv', toCsv(chgRows, [['Time (UTC)', c => c.T], ['Severity', c => c.Sev], ['Type', c => c.Type], ['Class', c => c.Cls], ['Name', c => c.Name], ['DN', c => c.Dn], ['Old DN', c => c.OldDn],
+      ['Attributes', c => c._attrs], ['Reasons', c => (c.Why || []).join('; ')], ['Who', c => c._who], ['Origin DC', c => c.ODc], ['Details', c => (c.Attrs || []).map(a => a.N + ': ' + (a.A || a.R ? '+[' + (a.A || []).join('; ') + '] -[' + (a.R || []).join('; ') + ']' : (a.O ?? '') + ' -> ' + (a.V ?? ''))).join(' | ')]]), 'text/csv');
+    $('#chgMore').onclick = () => { chgLimit += 500; drawChanges(); };
+  }
+  for (const [k, s] of Object.entries(fEls)) $(s).value = ST.f[k] ?? (k === 'sev' ? 'Low' : '');
+  drawChanges();
+}
+function drawChanges(){
+  const f = ST.f, txt = (f.text || '').toLowerCase(), who = (f.who || '').toLowerCase(), min = sevRank(f.sev || 'Low');
+  chgRows = changes.filter(c => sevRank(c.Sev) >= min && (!f.type || c.Type === f.type) && (!f.cls || c.Cls === f.cls) && (!f.part || c.Part === f.part)
+    && (!f.guid || c.Guid === f.guid) && (!f.from || c.T.slice(0, 10) >= f.from) && (!f.to || c.T.slice(0, 10) <= f.to)
+    && (!who || (c._who || '').toLowerCase().includes(who))
+    && (!txt || (c.Name + ' ' + c.Dn + ' ' + (c.OldDn || '') + ' ' + c._attrs + ' ' + (c.Why || []).join(' ') + ' ' + JSON.stringify(c.Attrs || [])).toLowerCase().includes(txt)));
+  const k = chgSort.k, d = chgSort.d; chgRows.sort((a, b) => (k === 'Sev' ? sevRank(a.Sev) - sevRank(b.Sev) : String(a[k] ?? '').localeCompare(String(b[k] ?? ''))) * d);
+  $('#fObj').innerHTML = f.guid ? `<div class="card">Showing the history of one object (${esc((changes.find(c => c.Guid === f.guid) || {}).Name)}). <button class="btn" id="fObjClr">Show all objects</button></div>` : '';
+  if (f.guid) $('#fObjClr').onclick = () => { delete ST.f.guid; save(); drawChanges(); };
+  $('#fCount').textContent = `${chgRows.length} of ${changes.length} changes`;
+  const cols = [['T','Time'],['Sev','Severity'],['Type','Type'],['Cls','Class'],['Name','Object'],['_attrs','Changed attributes'],['_who','Who (audit)'],['ODc','Origin DC']];
+  $('#chgTable').innerHTML = `<thead><tr>${cols.map(([k, l]) => `<th data-k="${k}">${l}${chgSort.k === k ? (chgSort.d > 0 ? ' ▲' : ' ▼') : ''}</th>`).join('')}</tr></thead><tbody>` +
+    chgRows.slice(0, chgLimit).map(c => `<tr class="click" data-id="${c.Id}"><td class="small" title="${esc(c.T)}">${fmt(c.T)}</td><td>${sevHtml(c.Sev)}</td><td>${esc(c.Type)}</td><td>${esc(c.Cls)}</td>
+      <td>${esc(c.Name)}<div class="dn">${esc(c.Dn)}</div>${(c.Why || []).length ? `<div class="small">${esc(c.Why.join('; '))}</div>` : ''}</td>
+      <td class="small">${esc(c._attrs.length > 160 ? c._attrs.slice(0, 160) + '…' : c._attrs)}</td><td class="small">${esc(c._who) || '<span class="muted">–</span>'}</td><td class="small">${esc(c.ODc || '')}</td></tr>`).join('') + '</tbody>';
+  $('#chgMore').style.display = chgRows.length > chgLimit ? '' : 'none';
+  $('#chgTable thead').onclick = e => { const k = e.target.dataset.k; if (!k) return; chgSort = {k, d:chgSort.k === k ? -chgSort.d : -1}; drawChanges(); };
+  $('#chgTable tbody').onclick = e => { const r = e.target.closest('tr[data-id]'); if (r) openChange(r.dataset.id); };
+}
+function openChange(id){
+  const c = changes.find(x => x.Id === id); if (!c) return;
+  const attrRows = (c.Attrs || []).map(a => {
+    const origin = a.Dc ? `<div class="small muted">${esc(a.Dc)} · ${fmt(a.At)} · v${a.Ver ?? ''}</div>` : '';
+    if (a.A || a.R) {
+      const lv = {}; for (const x of (a.LV || [])) lv[x.V] = x;
+      const li = (v, cls) => `<div class="${cls}">${cls === 'add' ? '+ ' : '− '}${decode(a.N, v, c.Cls)}${lv[v] ? `<div class="small muted">${esc(lv[v].Dc)} · ${fmt(lv[v].At)}</div>` : ''}</div>`;
+      return `<tr><td class="mono">${esc(a.N)}${origin}</td><td colspan="2">${(a.R || []).map(v => li(v, 'rem')).join('')}${(a.A || []).map(v => li(v, 'add')).join('')}${a.More ? `<div class="small muted">${esc(a.More)}</div>` : ''}</td></tr>`;
+    }
+    return `<tr><td class="mono">${esc(a.N)}${origin}</td><td class="rem">${decode(a.N, a.O, c.Cls)}</td><td class="add">${decode(a.N, a.V, c.Cls)}</td></tr>`;
+  }).join('');
+  const evRows = (c._ev || []).map(e => `<tr><td class="small">${fmt(e.T)}</td><td>${e.Id} ${esc(EV[e.Id] || '')}</td><td>${esc(e.Who)}</td><td class="small">${esc(e.Dc)}</td><td class="small">${esc(e.Attr || e.Mbr || '')} ${esc(e.Op || '')}<div class="val">${esc(e.Val || '')}</div></td></tr>`).join('');
+  const dr = $('#drawer');
+  dr.innerHTML = `<div class="row"><h2 style="flex:1">${esc(c.Name)}</h2><button class="btn" id="drHist">Object history</button><button class="btn" id="drClose">Close ✕</button></div>
+    <div class="row">${sevHtml(c.Sev)} <span class="pill">${esc(c.Type)}</span> <span class="pill">${esc(c.Cls)}</span> <span class="pill">${esc(c.Part)}</span></div>
+    ${(c.Why || []).length ? `<ul>${c.Why.map(w => `<li>${esc(w)}</li>`).join('')}</ul>` : ''}
+    <div class="kv"><div>When (originating)</div><div>${fmt(c.T)} <span class="muted">(${ago(c.T)})</span></div>
+      <div>Origin DC</div><div>${esc(c.ODc || 'unknown')}</div><div>Who</div><div>${esc(c._who) || '<span class="muted">No correlated audit event (check SACL / audit policy, or the event has not been collected yet)</span>'}</div>
+      <div>DN</div><div class="dn">${esc(c.Dn)}</div>${c.OldDn ? `<div>Previous DN</div><div class="dn">${esc(c.OldDn)}</div>` : ''}
+      <div>objectGUID</div><div class="mono">${esc(c.Guid)}</div>${c.Sid ? `<div>objectSid</div><div class="mono">${esc(c.Sid)}</div>` : ''}
+      <div>Detected</div><div>${fmt(c.Det)}</div>${c.Note ? `<div>Note</div><div>${esc(c.Note)}</div>` : ''}</div>
+    <h3>Attribute changes</h3><table><thead><tr><th>Attribute</th><th>Before</th><th>After</th></tr></thead><tbody>${attrRows || '<tr><td colspan="3" class="muted">No attribute data.</td></tr>'}</tbody></table>
+    <h3>Correlated audit events (±15 min)</h3><table><thead><tr><th>Time</th><th>Event</th><th>Who</th><th>DC</th><th>Detail</th></tr></thead><tbody>${evRows || '<tr><td colspan="5" class="muted">None.</td></tr>'}</tbody></table>`;
+  dr.classList.add('open');
+  $('#drClose').onclick = () => dr.classList.remove('open');
+  $('#drHist').onclick = () => { dr.classList.remove('open'); ST.f = {guid:c.Guid, sev:'Info'}; save(); rendered.changes = false; showTab('changes'); };
+}
+document.addEventListener('keydown', e => { if (e.key === 'Escape') $('#drawer').classList.remove('open'); });
+
+// ---------- audit events
+let evLimit = 300, evRows = [], eventsInit = false;
+function renderEvents(){
+  if (!eventsInit) { eventsInit = true;
+    const s = $('#eId'); for (const id of [...new Set(events.map(e => e.Id))].sort((a, b) => a - b)) { const o = document.createElement('option'); o.value = id; o.textContent = `${id} ${EV[id] || ''}`; s.appendChild(o); }
+    fillSelect('#eDc', events.map(e => e.Dc));
+    for (const [k, sel] of Object.entries({text:'#eText', id:'#eId', dc:'#eDc', who:'#eWho'})) { $(sel).value = ST.e[k] || ''; $(sel).oninput = () => { ST.e[k] = $(sel).value; save(); evLimit = 300; drawEvents(); }; }
+    $('#evMore').onclick = () => { evLimit += 1000; drawEvents(); };
+    $('#eCsv').onclick = () => download('ad-audit-events.csv', toCsv(evRows, [['Time (UTC)', e => e.T], ['EventID', e => e.Id], ['Event', e => EV[e.Id]], ['DC', e => e.Dc], ['Who', e => e.Who], ['Object', e => e.Dn || e.Tgt], ['Class', e => e.Cls], ['Attribute', e => e.Attr], ['Operation', e => e.Op], ['Value', e => e.Val], ['Member', e => e.Mbr]]), 'text/csv');
+  }
+  drawEvents();
+}
+function drawEvents(){
+  const f = ST.e, t = (f.text || '').toLowerCase(), w = (f.who || '').toLowerCase();
+  evRows = events.filter(e => (!f.id || String(e.Id) === String(f.id)) && (!f.dc || e.Dc === f.dc) && (!w || (e.Who || '').toLowerCase().includes(w))
+    && (!t || [e.Dn, e.NewDn, e.Tgt, e.Attr, e.Val, e.Mbr, e.Cls].join(' ').toLowerCase().includes(t)));
+  $('#eCount').textContent = `${evRows.length} of ${events.length} events`;
+  $('#evTable').innerHTML = `<thead><tr><th>Time</th><th>Severity</th><th>Event</th><th>DC</th><th>Who</th><th>Object / target</th><th>Attribute / member</th><th>Value</th></tr></thead><tbody>` +
+    evRows.slice(0, evLimit).map(e => `<tr><td class="small">${fmt(e.T)}</td><td>${sevHtml(evSev(e))}</td><td>${e.Id} <span class="small muted">${esc(EV[e.Id] || '')}</span></td><td class="small">${esc(e.Dc)}</td><td>${esc(e.Who)}</td>
+      <td class="small">${esc(e.Tgt || '')}<div class="dn">${esc(e.Dn || '')}${e.NewDn ? ' → ' + esc(e.NewDn) : ''}</div></td><td class="small">${esc(e.Attr || '')} ${e.Op ? `<span class="pill">${esc(e.Op)}</span>` : ''}${esc(e.Mbr || '')}</td>
+      <td class="val small">${esc((e.Val || '').slice(0, 300))}</td></tr>`).join('') + '</tbody>';
+  $('#evMore').style.display = evRows.length > evLimit ? '' : 'none';
+}
+
+// ---------- replication helpers
+const partners = (R && R.Partners) || [];
+const rank = {OK:0, Unknown:1, Stale:2, Failing:3};
+function pairStatus(dest, src){ let s = null; for (const p of partners) if (p.Dc === dest && p.Partner === src) if (s == null || rank[p.Status] > rank[s]) s = p.Status; return s || 'Unknown'; }
+function dcHealth(name){
+  const ds = ((R && R.DcState) || []).find(d => d.Dc === name);
+  if (ds && !ds.Reachable) return 'Failing';
+  const ps = partners.filter(p => p.Dc === name); if (!ps.length) return ds ? 'OK' : 'Unknown';
+  return ps.reduce((a, p) => rank[p.Status] > rank[a] ? p.Status : a, 'OK');
+}
+const statusColor = s => css('--' + ({OK:'good', Stale:'warning', Failing:'critical', Unknown:'unknown'}[s] || 'unknown'));
+
+// ---------- Sites & Services map (topology diagram)
+const MAPKEY = 'adrt-map-' + ((T && T.Forest && T.Forest.Name) || 'forest');
+let mapView = JSON.parse(localStorage.getItem(MAPKEY + '-view') || 'null') || {x:0, y:0, k:1};
+let mapPos = JSON.parse(localStorage.getItem(MAPKEY) || '{}');
+let mapModel = null, mapInit = false;
+const roleAbbr = {PDCEmulator:'PDC', RIDMaster:'RID', InfrastructureMaster:'INF', SchemaMaster:'SCH', DomainNamingMaster:'DNM'};
+function recentTouch(){
+  const since = Date.now() - 864e5, sites = new Set(), links = new Set(), dcs = new Set();
+  for (const c of changes) { if (Date.parse(c.T) < since || c.Sev === 'Info') continue; const dn = (c.Dn || '') + '|' + (c.OldDn || '');
+    let m; const re = /CN=([^,]+),CN=Sites,CN=Configuration/gi; while ((m = re.exec(dn))) sites.add(m[1]);
+    if (c.Cls === 'siteLink' || c.Cls === 'siteLinkBridge') links.add(c.Name);
+    const sm = /CN=([^,]+),CN=Servers,CN=([^,]+),CN=Sites/i.exec(dn); if (sm) dcs.add(sm[1]);
+    if (c.Cls === 'subnet') for (const a of (c.Attrs || [])) if (a.N === 'siteObject') for (const v of [a.O, a.V]) if (v) { const x = /^CN=([^,]+)/.exec(v); if (x) sites.add(x[1]); } }
+  return {sites, links, dcs};
+}
+function buildMapModel(){
+  const nodes = [], edges = [], byId = {};
+  const dcsBySite = {}; for (const d of T.DCs || []) (dcsBySite[d.Site] = dcsBySite[d.Site] || []).push(d);
+  const subsBySite = {}; for (const s of T.Subnets || []) (subsBySite[s.Site] = subsBySite[s.Site] || []).push(s);
+  const showSub = $('#lSubnets').checked;
+  for (const s of T.Sites || []) {
+    const dcs = (dcsBySite[s.Name] || []).sort((a, b) => a.Name.localeCompare(b.Name)), n = dcs.length;
+    const cols = Math.min(3, Math.max(1, n)), rows = Math.ceil(n / cols), subs = subsBySite[s.Name] || [];
+    const subLines = showSub ? Math.min(subs.length, 8) + (subs.length > 8 ? 1 : 0) : 0;
+    const w = Math.max(200, cols * 158 + 14), h = 50 + (n ? rows * 32 : 20) + 8 + subLines * 15;
+    const node = {id:'s:' + s.Name, kind:'site', site:s, dcs, subs, w, h, cols};
+    nodes.push(node); byId[node.id] = node;
+  }
+  for (const l of T.Links || []) {
+    const ss = (l.Sites || []).filter(x => byId['s:' + x]);
+    if (ss.length === 2) edges.push({a:'s:' + ss[0], b:'s:' + ss[1], link:l});
+    else if (ss.length > 2 || ss.length === 1) { const hub = {id:'l:' + l.Name, kind:'hub', link:l, w:18, h:18}; nodes.push(hub); byId[hub.id] = hub; for (const x of ss) edges.push({a:hub.id, b:'s:' + x, link:l, hub:true}); }
+  }
+  return {nodes, edges, byId};
+}
+function layoutMap(force){
+  const {nodes, edges, byId} = mapModel, N = nodes.length; if (!N) return;
+  const R0 = 100 + N * 28; let placed = 0;
+  nodes.forEach((n, i) => { const p = mapPos[n.id]; if (p && !force) { n.x = p.x; n.y = p.y; placed++; } else { const a = 2 * Math.PI * i / N; n.x = Math.cos(a) * R0; n.y = Math.sin(a) * R0; } });
+  if (placed === N && !force) return;
+  const rad = n => Math.hypot(n.w, n.h) / 2;
+  for (let it = 0, temp = 60; it < 500; it++, temp *= 0.992) {
+    const disp = nodes.map(() => ({x:0, y:0}));
+    for (let i = 0; i < N; i++) for (let j = i + 1; j < N; j++) {
+      const a = nodes[i], b = nodes[j]; let dx = a.x - b.x, dy = a.y - b.y, d = Math.hypot(dx, dy) || 0.01;
+      const min = rad(a) + rad(b) + 30; const f = d < min ? (min - d) * 1.2 + 20 : (min * min * 0.08) / d;
+      dx /= d; dy /= d; disp[i].x += dx * f; disp[i].y += dy * f; disp[j].x -= dx * f; disp[j].y -= dy * f; }
+    for (const e of edges) { const a = byId[e.a], b = byId[e.b], ia = nodes.indexOf(a), ib = nodes.indexOf(b);
+      let dx = a.x - b.x, dy = a.y - b.y, d = Math.hypot(dx, dy) || 0.01; const L = rad(a) + rad(b) + (e.hub ? 30 : 70); const f = (d - L) * 0.35;
+      dx /= d; dy /= d; disp[ia].x -= dx * f; disp[ia].y -= dy * f; disp[ib].x += dx * f; disp[ib].y += dy * f; }
+    nodes.forEach((n, i) => { disp[i].x -= n.x * 0.02; disp[i].y -= n.y * 0.02; const d = Math.hypot(disp[i].x, disp[i].y) || 1; const s = Math.min(d, temp) / d; n.x += disp[i].x * s; n.y += disp[i].y * s; });
+  }
+  for (const n of nodes) mapPos[n.id] = {x:Math.round(n.x), y:Math.round(n.y)};
+  localStorage.setItem(MAPKEY, JSON.stringify(mapPos));
+}
+function clipRect(n, tx, ty){ const dx = tx - n.x, dy = ty - n.y; if (!dx && !dy) return [n.x, n.y];
+  const sx = (n.w / 2) / Math.abs(dx || 1e-9), sy = (n.h / 2) / Math.abs(dy || 1e-9), s = Math.min(sx, sy); return [n.x + dx * s, n.y + dy * s]; }
+function dcPositions(){ const pos = {};
+  for (const n of mapModel.nodes) if (n.kind === 'site') n.dcs.forEach((d, i) => { const c = i % n.cols, r = Math.floor(i / n.cols);
+    pos[d.Name] = {x:n.x - n.w / 2 + 10 + c * 158 + 74, y:n.y - n.h / 2 + 50 + r * 32 + 12, w:148, h:26, site:n}; });
+  return pos; }
+function mapColors(){ return {surface:css('--surface-1'), surface2:css('--surface-2'), surface3:css('--surface-3'), border:css('--border'), text:css('--text-primary'), text2:css('--text-secondary'),
+  accent:css('--accent'), good:css('--good'), warning:css('--warning'), critical:css('--critical'), unknown:css('--unknown')}; }
+function mapSvgContent(C, opts){
+  const {nodes, edges, byId} = mapModel, touch = recentTouch(), hl = opts.changed, dpos = dcPositions();
+  const t = (x, y, s, o = {}) => `<text x="${x}" y="${y}" font-size="${o.size || 12}" fill="${o.fill || C.text}" ${o.anchor ? `text-anchor="${o.anchor}"` : ''} ${o.bold ? 'font-weight="600"' : ''} font-family="Segoe UI, sans-serif">${esc(s)}</text>`;
+  let g = `<defs>${['good','warning','critical','unknown'].map(k => `<marker id="ar-${k}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="${C[k]}"/></marker>`).join('')}</defs>`;
+  if (opts.links) for (const e of edges) {
+    const a = byId[e.a], b = byId[e.b], [x1, y1] = clipRect(a, b.x, b.y), [x2, y2] = clipRect(b, a.x, a.y), l = e.link, ch = hl && touch.links.has(l.Name);
+    g += `<g class="lk" data-link="${esc(l.Name)}" style="cursor:pointer"><line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="transparent" stroke-width="14"/><line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${ch ? C.warning : C.text2}" stroke-width="${ch ? 3 : 2}" ${l.Sched && !/always|168\/168/.test(l.Sched) ? 'stroke-dasharray="6 4"' : ''}/>`;
+    if (!e.hub) { const mx = (x1 + x2) / 2, my = (y1 + y2) / 2, lab = `${l.Name} · cost ${l.Cost} · ${l.Interval}m${l.Notify ? ' · notify' : ''}`, lw = lab.length * 6.2 + 10;
+      g += `<rect x="${mx - lw / 2}" y="${my - 10}" width="${lw}" height="18" rx="9" fill="${C.surface}" stroke="${ch ? C.warning : C.border}"/>${t(mx, my + 3, lab, {size:11, anchor:'middle', fill:C.text2})}`; }
+    g += `</g>`;
+  }
+  for (const n of nodes) if (n.kind === 'hub') { const l = n.link, ch = hl && touch.links.has(l.Name);
+    g += `<g class="lk" data-link="${esc(l.Name)}" style="cursor:pointer"><path d="M${n.x},${n.y - 11} L${n.x + 11},${n.y} L${n.x},${n.y + 11} L${n.x - 11},${n.y} Z" fill="${C.surface}" stroke="${ch ? C.warning : C.text2}" stroke-width="2"/>${t(n.x, n.y - 16, `${l.Name} · cost ${l.Cost} · ${l.Interval}m${l.Notify ? ' · notify' : ''}`, {size:11, anchor:'middle', fill:C.text2})}</g>`; }
+  for (const n of nodes) if (n.kind === 'site') {
+    const s = n.site, x = n.x - n.w / 2, y = n.y - n.h / 2, ch = hl && touch.sites.has(s.Name);
+    g += `<g class="site" data-site="${esc(s.Name)}" style="cursor:move"><rect x="${x}" y="${y}" width="${n.w}" height="${n.h}" rx="10" fill="${C.surface}" stroke="${ch ? C.warning : C.border}" stroke-width="${ch ? 3 : 1.5}" ${ch ? 'stroke-dasharray="7 4"' : ''}/>`;
+    g += t(x + 12, y + 20, s.Name, {bold:true, size:14});
+    g += t(x + 12, y + 37, `${n.dcs.length} DC${n.dcs.length === 1 ? '' : 's'} · ${n.subs.length} subnet${n.subs.length === 1 ? '' : 's'}${s.Loc ? ' · ' + s.Loc : ''}${ch ? ' · changed' : ''}`, {size:11, fill:C.text2});
+    if (!n.dcs.length) g += t(x + 12, y + 60, 'No domain controller', {size:11, fill:C.text2});
+    for (const d of n.dcs) { const p = dpos[d.Name], hs = dcHealth(d.Name), dch = hl && touch.dcs.has(d.Name);
+      const badges = [d.Gc ? 'GC' : '', d.Ro ? 'RO' : '', ...(d.Roles || []).map(r => roleAbbr[r] || r)].filter(Boolean).join(' ');
+      g += `<g class="dc" data-dc="${esc(d.Name)}" style="cursor:pointer"><rect x="${p.x - p.w / 2}" y="${p.y - p.h / 2}" width="${p.w}" height="${p.h}" rx="6" fill="${C.surface2}" stroke="${dch ? C.warning : C.border}" ${dch ? 'stroke-width="2"' : ''}/>
+        <circle cx="${p.x - p.w / 2 + 11}" cy="${p.y}" r="5" fill="${statusColor(hs)}"/>${t(p.x - p.w / 2 + 21, p.y + 4, d.Name.length > 13 ? d.Name.slice(0, 12) + '…' : d.Name, {size:12})}
+        ${badges ? t(p.x + p.w / 2 - 6, p.y + 4, badges, {size:9, anchor:'end', fill:C.text2}) : ''}</g>`; }
+    if (opts.subnets) { const base = y + 50 + (n.dcs.length ? Math.ceil(n.dcs.length / n.cols) * 32 : 20) + 8;
+      n.subs.slice(0, 8).forEach((sb, i) => g += t(x + 12, base + i * 15, sb.Name + (sb.Loc ? '  ' + sb.Loc : ''), {size:10, fill:C.text2}));
+      if (n.subs.length > 8) g += t(x + 12, base + 8 * 15, `+${n.subs.length - 8} more`, {size:10, fill:C.text2}); }
+    g += `</g>`;
+  }
+  if (opts.conn) for (const c of T.Connections || []) { const a = dpos[c.From], b = dpos[c.To]; if (!a || !b) continue;
+    const s = pairStatus(c.To, c.From), k = {OK:'good', Stale:'warning', Failing:'critical'}[s] || 'unknown';
+    const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1, ox = -dy / d * Math.min(60, d / 4 + 14), oy = dx / d * Math.min(60, d / 4 + 14);
+    const x1 = a.x + dx / d * 30, y1 = a.y + dy / d * 14, x2 = b.x - dx / d * 30, y2 = b.y - dy / d * 14;
+    g += `<path class="cn" data-from="${esc(c.From)}" data-to="${esc(c.To)}" d="M${x1},${y1} Q${(x1 + x2) / 2 + ox},${(y1 + y2) / 2 + oy} ${x2},${y2}" fill="none" stroke="${C[k]}" stroke-width="2" ${c.Auto ? 'stroke-dasharray="5 4"' : ''} marker-end="url(#ar-${k})" opacity="${c.Enabled ? 0.9 : 0.4}"/>`; }
+  return g;
+}
+function mapBounds(){ let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const n of mapModel.nodes) { x0 = Math.min(x0, n.x - n.w / 2); y0 = Math.min(y0, n.y - n.h / 2 - 20); x1 = Math.max(x1, n.x + n.w / 2); y1 = Math.max(y1, n.y + n.h / 2); }
+  return {x:x0 - 40, y:y0 - 40, w:x1 - x0 + 80, h:y1 - y0 + 80}; }
+function drawMap(){
+  const svg = $('#map'), C = mapColors();
+  svg.innerHTML = `<g id="vp" transform="translate(${mapView.x},${mapView.y}) scale(${mapView.k})">${mapSvgContent(C, {links:$('#lLinks').checked, conn:$('#lConn').checked, subnets:$('#lSubnets').checked, changed:$('#lChanged').checked})}</g>`;
+}
+function fitMap(){ const b = mapBounds(), r = $('#map').getBoundingClientRect(); const k = Math.min(r.width / b.w, r.height / b.h, 1.5);
+  mapView = {k, x:(r.width - b.w * k) / 2 - b.x * k, y:(r.height - b.h * k) / 2 - b.y * k}; localStorage.setItem(MAPKEY + '-view', JSON.stringify(mapView)); drawMap(); }
+function renderMap(){
+  const side = $('#mapSide');
+  if (!T) { $('#map').outerHTML = '<div class="card muted">No topology data yet – run a collection.</div>'; side.innerHTML = ''; return; }
+  mapModel = buildMapModel(); layoutMap(false);
+  $('#mapLegend').innerHTML = `<span><i style="background:var(--good)"></i>Replicating OK</span><span><i style="background:var(--warning)"></i>Stale (no success within limit)</span><span><i style="background:var(--critical)"></i>Failing / unreachable</span><span><i style="background:var(--unknown)"></i>No data</span>
+    <span>── site link (label: cost · interval · notify)</span><span>- - - restricted schedule / KCC-generated connection</span><span>◇ link with 3+ sites</span><span>GC · RO · PDC/RID/INF/SCH/DNM = roles</span><span style="color:var(--warning)">▭ changed in last 24h</span>`;
+  if (!mapInit) { mapInit = true; if ((T.Connections || []).length <= 40) $('#lConn').checked = true; wireMap(); }
+  drawMap(); if (!localStorage.getItem(MAPKEY + '-view')) fitMap(); sideForest();
+}
+function wireMap(){
+  const svg = $('#map'); let drag = null;
+  for (const id of ['#lLinks', '#lConn', '#lChanged']) $(id).onchange = drawMap;
+  $('#lSubnets').onchange = () => { mapModel = buildMapModel(); layoutMap(false); drawMap(); };
+  $('#mLayout').onclick = () => { mapPos = {}; layoutMap(true); fitMap(); };
+  $('#mFit').onclick = fitMap;
+  const toSvg = ev => { const r = svg.getBoundingClientRect(); return {x:(ev.clientX - r.left - mapView.x) / mapView.k, y:(ev.clientY - r.top - mapView.y) / mapView.k}; };
+  svg.addEventListener('pointerdown', ev => { const site = ev.target.closest('.site'); const p = toSvg(ev);
+    if (site && !ev.target.closest('.dc')) { const n = mapModel.byId['s:' + site.dataset.site]; drag = {mode:'node', n, dx:p.x - n.x, dy:p.y - n.y, sx:ev.clientX, sy:ev.clientY, moved:false}; }
+    else if (!ev.target.closest('.dc,.lk,.cn')) drag = {mode:'pan', sx:ev.clientX, sy:ev.clientY, vx:mapView.x, vy:mapView.y, moved:false};
+    if (drag) { svg.setPointerCapture(ev.pointerId); clearTimeout(refreshTimer); } });
+  svg.addEventListener('pointermove', ev => {
+    if (drag) { if (Math.abs(ev.clientX - drag.sx) + Math.abs(ev.clientY - drag.sy) > 3) drag.moved = true;
+      if (drag.mode === 'node' && drag.moved) { const p = toSvg(ev); drag.n.x = p.x - drag.dx; drag.n.y = p.y - drag.dy; drawMap(); }
+      if (drag.mode === 'pan') { mapView.x = drag.vx + ev.clientX - drag.sx; mapView.y = drag.vy + ev.clientY - drag.sy; $('#vp').setAttribute('transform', `translate(${mapView.x},${mapView.y}) scale(${mapView.k})`); }
+      return; }
+    const dc = ev.target.closest('.dc'), lk = ev.target.closest('.lk'), cn = ev.target.closest('.cn');
+    if (dc) { const d = (T.DCs || []).find(x => x.Name === dc.dataset.dc); showTip(`<b>${esc(d.Name)}</b> ${stHtml(dcHealth(d.Name) === 'Failing' ? 'Fail' : dcHealth(d.Name) === 'Stale' ? 'Warn' : dcHealth(d.Name) === 'OK' ? 'Pass' : 'Info')}<br>${esc(d.Host)}<br>${esc(d.Ip || '')} · ${esc(d.Os || '')}<br>${d.Gc ? 'Global Catalog · ' : ''}${d.Ro ? 'Read-only · ' : ''}${esc((d.Roles || []).join(', '))}`, ev); }
+    else if (lk) { const l = (T.Links || []).find(x => x.Name === lk.dataset.link); showTip(`<b>${esc(l.Name)}</b> (${esc(l.Transport)})<br>Cost ${l.Cost} · every ${l.Interval} min · ${l.Notify ? 'change notification ON' : 'no change notification'}<br>Schedule: ${esc(l.Sched)}<br>Sites: ${esc((l.Sites || []).join(', '))}`, ev); }
+    else if (cn) { const ps = partners.filter(p => p.Dc === cn.dataset.to && p.Partner === cn.dataset.from);
+      showTip(`<b>${esc(cn.dataset.from)} → ${esc(cn.dataset.to)}</b><br>` + (ps.map(p => `${stHtml(p.Status)} ${esc(p.Partition.split(',')[0])} · ${ago(p.LastSuccess)}${p.Result ? ' · ' + esc(errText(p.Result)) : ''}`).join('<br>') || '<span class="muted">No partner metadata</span>'), ev); }
+    else hideTip(); });
+  svg.addEventListener('pointerup', ev => { if (drag) { if (drag.mode === 'node' && drag.moved) { mapPos[drag.n.id] = {x:Math.round(drag.n.x), y:Math.round(drag.n.y)}; localStorage.setItem(MAPKEY, JSON.stringify(mapPos)); }
+      if (drag.mode === 'pan') localStorage.setItem(MAPKEY + '-view', JSON.stringify(mapView));
+      const wasClick = !drag.moved, site = ev.target.closest('.site'); drag = null; armRefresh(); if (wasClick && site) sideSite(site.dataset.site); else if (wasClick) sideForest(); return; } });
+  svg.addEventListener('click', ev => { const dc = ev.target.closest('.dc'), lk = ev.target.closest('.lk'); if (dc) sideDc(dc.dataset.dc); else if (lk) sideLink(lk.dataset.link); });
+  svg.addEventListener('wheel', ev => { ev.preventDefault(); const r = svg.getBoundingClientRect(), mx = ev.clientX - r.left, my = ev.clientY - r.top, k = Math.min(4, Math.max(0.15, mapView.k * (ev.deltaY < 0 ? 1.15 : 1 / 1.15)));
+    mapView.x = mx - (mx - mapView.x) * k / mapView.k; mapView.y = my - (my - mapView.y) * k / mapView.k; mapView.k = k; localStorage.setItem(MAPKEY + '-view', JSON.stringify(mapView)); $('#vp').setAttribute('transform', `translate(${mapView.x},${mapView.y}) scale(${mapView.k})`); }, {passive:false});
+  svg.addEventListener('pointerleave', hideTip);
+  const exportSvg = () => { const b = mapBounds(), C = mapColors();
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${b.x} ${b.y} ${b.w} ${b.h}" width="${Math.round(b.w)}" height="${Math.round(b.h)}"><rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" fill="${C.surface2}"/>` +
+      `<text x="${b.x + 20}" y="${b.y + 24}" font-size="16" font-weight="600" fill="${C.text}" font-family="Segoe UI, sans-serif">${esc((T.Forest || {}).Name)} – Active Directory Sites &amp; Services (${esc(new Date(T.Generated).toLocaleString())})</text>` +
+      mapSvgContent(C, {links:$('#lLinks').checked, conn:$('#lConn').checked, subnets:$('#lSubnets').checked, changed:$('#lChanged').checked}) + '</svg>'; };
+  const stamp = () => new Date().toISOString().slice(0, 10);
+  $('#mSvg').onclick = () => download(`ad-sites-${stamp()}.svg`, exportSvg(), 'image/svg+xml');
+  $('#mPng').onclick = () => { const s = exportSvg(), b = mapBounds(), img = new Image(), url = URL.createObjectURL(new Blob([s], {type:'image/svg+xml'}));
+    img.onload = () => { const cv = document.createElement('canvas'); cv.width = b.w * 2; cv.height = b.h * 2; const cx = cv.getContext('2d'); cx.scale(2, 2); cx.drawImage(img, 0, 0, b.w, b.h);
+      cv.toBlob(bl => { const a = document.createElement('a'); a.href = URL.createObjectURL(bl); a.download = `ad-sites-${stamp()}.png`; a.click(); }); URL.revokeObjectURL(url); }; img.src = url; };
+  $('#mDrawio').onclick = () => download(`ad-sites-${stamp()}.drawio`, drawioXml(), 'application/xml');
+}
+function drawioXml(){
+  const x = s => esc(s).replace(/\n/g, '&#10;'), cells = [], dp = dcPositions(); let id = 2; const ids = {};
+  for (const n of mapModel.nodes) { const cid = 'n' + (id++); ids[n.id] = cid;
+    if (n.kind === 'site') { cells.push(`<mxCell id="${cid}" value="${x(n.site.Name + '\n' + n.subs.map(s => s.Name).slice(0, 12).join(', '))}" style="swimlane;rounded=1;startSize=36;whiteSpace=wrap;html=0;fillColor=#f5f5f5;strokeColor=#666666;fontStyle=1;verticalAlign=top;" vertex="1" parent="1"><mxGeometry x="${Math.round(n.x - n.w / 2)}" y="${Math.round(n.y - n.h / 2)}" width="${n.w}" height="${n.h + 20}" as="geometry"/></mxCell>`);
+      for (const d of n.dcs) { const p = dp[d.Name], did = 'n' + (id++); ids['d:' + d.Name] = did; const hs = dcHealth(d.Name);
+        const fill = {OK:'#d5f5d9', Stale:'#fff1cc', Failing:'#f9d6d6'}[hs] || '#eeeeee';
+        cells.push(`<mxCell id="${did}" value="${x(d.Name + (d.Gc ? ' [GC]' : '') + (d.Ro ? ' [RO]' : '') + ((d.Roles || []).length ? '\n' + d.Roles.map(r => roleAbbr[r] || r).join(' ') : '') + '\n' + (d.Ip || ''))}" style="rounded=1;whiteSpace=wrap;fillColor=${fill};strokeColor=#666666;fontSize=10;" vertex="1" parent="${cid}"><mxGeometry x="${Math.round(p.x - p.w / 2 - (n.x - n.w / 2))}" y="${Math.round(p.y - p.h / 2 - (n.y - n.h / 2)) + 10}" width="${p.w}" height="${p.h + 14}" as="geometry"/></mxCell>`); } }
+    else cells.push(`<mxCell id="${cid}" value="${x(n.link.Name + '\ncost ' + n.link.Cost + ', ' + n.link.Interval + 'm')}" style="rhombus;whiteSpace=wrap;fontSize=9;labelPosition=center;verticalLabelPosition=top;" vertex="1" parent="1"><mxGeometry x="${Math.round(n.x - 12)}" y="${Math.round(n.y - 12)}" width="24" height="24" as="geometry"/></mxCell>`); }
+  for (const e of mapModel.edges) cells.push(`<mxCell id="e${id++}" value="${e.hub ? '' : x(e.link.Name + '\ncost ' + e.link.Cost + ' · ' + e.link.Interval + 'm' + (e.link.Notify ? ' · notify' : ''))}" style="endArrow=none;strokeWidth=2;fontSize=10;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="${ids[e.a]}" target="${ids[e.b]}"><mxGeometry relative="1" as="geometry"/></mxCell>`);
+  if ($('#lConn').checked) for (const c of T.Connections || []) { const a = ids['d:' + c.From], b = ids['d:' + c.To]; if (!a || !b) continue; const s = pairStatus(c.To, c.From);
+    cells.push(`<mxCell id="e${id++}" value="" style="endArrow=classic;curved=1;strokeColor=${{OK:'#0aac23', Stale:'#fbb315', Failing:'#dc3c3d'}[s] || '#9c9c9c'};${c.Auto ? 'dashed=1;' : ''}" edge="1" parent="1" source="${a}" target="${b}"><mxGeometry relative="1" as="geometry"/></mxCell>`); }
+  return `<mxfile host="ADRealtimeReporting"><diagram name="AD Sites and Services"><mxGraphModel grid="1" gridSize="10"><root><mxCell id="0"/><mxCell id="1" parent="0"/>${cells.join('')}</root></mxGraphModel></diagram></mxfile>`;
+}
+const recentFor = pred => changes.filter(pred).slice(0, 15).map(c => `<tr class="click" data-id="${c.Id}"><td class="small">${ago(c.T)}</td><td>${sevHtml(c.Sev)}</td><td>${esc(c.Name)}<div class="small muted">${esc((c.Why || []).join('; ') || c._attrs)}</div></td></tr>`).join('') || '<tr><td class="muted">No changes in window.</td></tr>';
+function wireSide(){ $('#mapSide').querySelectorAll('tr[data-id]').forEach(r => r.onclick = () => openChange(r.dataset.id)); }
+function sideForest(){
+  const f = T.Forest || {};
+  $('#mapSide').innerHTML = `<h3>Forest ${esc(f.Name)}</h3><div class="kv"><div>Forest mode</div><div>${esc(f.Mode)}</div><div>Schema master</div><div>${esc(f.SchemaMaster)}</div><div>Domain naming</div><div>${esc(f.DomainNamingMaster)}</div>
+    <div>Tombstone lifetime</div><div>${T.Tsl} days</div><div>Sites / links / subnets</div><div>${(T.Sites || []).length} / ${(T.Links || []).length} / ${(T.Subnets || []).length}</div><div>DCs / connections</div><div>${(T.DCs || []).length} / ${(T.Connections || []).length}</div>
+    <div>Bridge all site links</div><div>${(T.Transports || []).filter(t => t.Name === 'IP').map(t => t.BridgeAll ? 'Enabled' : 'Disabled').join('') || '–'}</div></div>
+    <h3>Domains</h3><table>${(T.Domains || []).map(d => `<tr><td><b>${esc(d.Name)}</b> (${esc(d.NetBIOS)})<div class="small muted">${esc(d.Mode)}<br>PDC ${esc(d.PDC)}<br>RID ${esc(d.RID)} · Infra ${esc(d.Infra)}</div></td></tr>`).join('')}</table>
+    <h3>Trusts</h3><table>${(T.Trusts || []).map(t => `<tr><td>${esc(t.Source)} → ${esc(t.Target)}<div class="small muted">${esc(t.Direction)} · ${esc(t.Type)}${t.ForestTransitive ? ' · forest' : ''}${t.Selective ? ' · selective auth' : ''}${t.SidFiltering ? ' · SID filtering' : ''}</div></td></tr>`).join('') || '<tr><td class="muted">None</td></tr>'}</table>
+    <h3>Site link bridges</h3><table>${(T.Bridges || []).map(b => `<tr><td>${esc(b.Name)}<div class="small muted">${esc(b.Links.join(', '))}</div></td></tr>`).join('') || '<tr><td class="muted">None</td></tr>'}</table>
+    <p class="small muted">Click a site, DC or site link for details. Drag sites to arrange; positions are remembered in this browser.</p>`;
+}
+function sideSite(name){
+  const s = (T.Sites || []).find(x => x.Name === name), dcs = (T.DCs || []).filter(d => d.Site === name), subs = (T.Subnets || []).filter(x => x.Site === name), links = (T.Links || []).filter(l => (l.Sites || []).includes(name));
+  const rules = (D.rules || []).filter(r => r.Target === name || dcs.some(d => r.Target === d.Name));
+  $('#mapSide').innerHTML = `<h3>Site ${esc(name)}</h3><div class="kv"><div>Description</div><div>${esc(s.Desc) || '–'}</div><div>Location</div><div>${esc(s.Loc) || '–'}</div><div>ISTG</div><div>${esc(s.Istg) || '–'}</div>
+    <div>Site options</div><div>${esc(flagText(FLAGS['nTDSSiteSettings.options'], s.Opts))}</div>${s.GpLink ? `<div>Linked GPOs</div><div>${decode('gPLink', s.GpLink, 'site')}</div>` : ''}</div>
+    ${rules.length ? `<h3>Checks</h3><table>${rules.map(r => `<tr><td>${stHtml(r.Sev)}</td><td>${esc(r.Rule)}<div class="small muted">${esc(r.Target)} ${esc(r.Detail)}</div></td></tr>`).join('')}</table>` : ''}
+    <h3>Domain controllers</h3><table>${dcs.map(d => `<tr><td>${stHtml(({OK:'Pass', Stale:'Warn', Failing:'Fail'})[dcHealth(d.Name)] || 'Info')}</td><td><b>${esc(d.Name)}</b> ${d.Gc ? '<span class="pill">GC</span>' : ''}${d.Ro ? '<span class="pill">RODC</span>' : ''}${(d.Roles || []).map(r => `<span class="pill">${roleAbbr[r] || r}</span>`).join('')}<div class="small muted">${esc(d.Ip)} · ${esc(d.Os)} · ${esc(d.Domain)}</div></td></tr>`).join('') || '<tr><td class="muted">None</td></tr>'}</table>
+    <h3>Site links</h3><table>${links.map(l => `<tr><td>${esc(l.Name)}<div class="small muted">cost ${l.Cost} · ${l.Interval} min · ${l.Notify ? 'notify' : 'no notify'} · ${esc(l.Sched)}<br>${esc(l.Sites.join(', '))}</div></td></tr>`).join('') || '<tr><td class="muted">Not in any site link</td></tr>'}</table>
+    <h3>Subnets (${subs.length})</h3><table>${subs.map(x => `<tr><td class="mono">${esc(x.Name)}</td><td class="small muted">${esc(x.Loc)} ${esc(x.Desc)}</td></tr>`).join('') || '<tr><td class="muted">None</td></tr>'}</table>
+    <h3>Recent changes</h3><table>${recentFor(c => new RegExp('CN=' + name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ',CN=Sites,', 'i').test((c.Dn || '') + (c.OldDn || '')) || (c.Cls === 'subnet' && (c.Attrs || []).some(a => a.N === 'siteObject' && [a.O, a.V].some(v => v && v.startsWith('CN=' + name + ',')))))}</table>`;
+  wireSide();
+}
+function sideDc(name){
+  const d = (T.DCs || []).find(x => x.Name === name), ps = partners.filter(p => p.Dc === name), ds = ((R && R.DcState) || []).find(x => x.Dc === name) || {};
+  const inC = (T.Connections || []).filter(c => c.To === name), outC = (T.Connections || []).filter(c => c.From === name);
+  $('#mapSide').innerHTML = `<h3>${esc(name)}</h3><div class="kv"><div>Host</div><div>${esc(d.Host)}</div><div>Site</div><div>${esc(d.Site)}</div><div>Domain</div><div>${esc(d.Domain)}</div><div>IP</div><div>${esc(d.Ip)}</div><div>OS</div><div>${esc(d.Os)}</div>
+    <div>Roles</div><div>${[d.Gc ? 'Global Catalog' : '', d.Ro ? 'Read-only DC' : '', ...(d.Roles || [])].filter(Boolean).join(', ') || '–'}</div><div>Reachable</div><div>${ds.Reachable ? 'Yes' : esc(ds.Error || 'No data')}</div>
+    <div>Clock skew</div><div>${ds.SkewSec != null ? ds.SkewSec + ' s' : '–'}</div><div>Replication flags</div><div>${d.InboundDisabled ? '<b style="color:var(--critical)">INBOUND DISABLED</b> ' : ''}${d.OutboundDisabled ? '<b style="color:var(--critical)">OUTBOUND DISABLED</b>' : ''}${!d.InboundDisabled && !d.OutboundDisabled ? 'normal' : ''}</div></div>
+    <h3>Inbound replication (partners → ${esc(name)})</h3><table><thead><tr><th>Status</th><th>From</th><th>Partition</th><th>Last success</th></tr></thead>${ps.map(p => `<tr><td>${stHtml(p.Status)}</td><td>${esc(p.Partner)}${p.Inter ? ' <span class="pill">inter-site</span>' : ''}</td><td class="small">${esc(p.Partition.split(',')[0])}</td><td class="small">${ago(p.LastSuccess)}${p.Result ? `<div style="color:var(--critical)">${esc(errText(p.Result))}</div>` : ''}</td></tr>`).join('') || '<tr><td colspan="4" class="muted">No partner metadata</td></tr>'}</table>
+    <h3>Connection objects</h3><table>${inC.map(c => `<tr><td>← ${esc(c.From)} <span class="small muted">(${esc(c.FromSite)})</span></td><td class="small">${c.Auto ? 'KCC' : '<b>manual</b>'}${c.Enabled ? '' : ' · disabled'} · ${esc(c.Transport)}</td></tr>`).join('')}${outC.map(c => `<tr><td>→ ${esc(c.To)} <span class="small muted">(${esc(c.ToSite)})</span></td><td class="small">${c.Auto ? 'KCC' : '<b>manual</b>'}${c.Enabled ? '' : ' · disabled'}</td></tr>`).join('') || ''}</table>
+    <h3>Recent changes</h3><table>${recentFor(c => new RegExp('CN=' + name + ',CN=Servers,', 'i').test((c.Dn || '') + (c.OldDn || '')) || c.Name === name)}</table>`;
+  wireSide();
+}
+function sideLink(name){
+  const l = (T.Links || []).find(x => x.Name === name);
+  $('#mapSide').innerHTML = `<h3>Site link ${esc(name)}</h3><div class="kv"><div>Transport</div><div>${esc(l.Transport)}</div><div>Cost</div><div>${l.Cost}</div><div>Interval</div><div>${l.Interval} minutes</div>
+    <div>Change notification</div><div>${l.Notify ? 'Enabled' : 'Disabled'}</div><div>Options</div><div>${esc(flagText(FLAGS['siteLink.options'], l.Opts))}</div><div>Schedule</div><div>${esc(l.Sched)}</div><div>Sites</div><div>${esc(l.Sites.join(', '))}</div><div>Description</div><div>${esc(l.Desc) || '–'}</div></div>
+    <h3>Change history</h3><table>${recentFor(c => c.Cls === 'siteLink' && (c.Name === name || (c.Dn || '').includes('CN=' + name + ',')))}</table>`;
+  wireSide();
+}
+
+// ---------- replication tab
+function renderRepl(){
+  const el = $('#tab-repl');
+  if (!R) { el.innerHTML = '<div class="card muted">No replication data yet.</div>'; return; }
+  const s = R.Summary || {}, rules = (D.rules || []).slice().sort((a, b) => ['Fail','Warn','Info','Pass'].indexOf(a.Sev) - ['Fail','Warn','Info','Pass'].indexOf(b.Sev));
+  const dcs = ((T && T.DCs) || []).slice().sort((a, b) => (a.Site + a.Name).localeCompare(b.Site + b.Name));
+  const tile = (k, v, c) => `<div class="tile"><div class="k">${k}</div><div class="v" ${c ? `style="color:var(--${c})"` : ''}>${v}</div></div>`;
+  let h = `<div class="tiles">${tile('DCs', s.DCs)}${tile('Unreachable', s.Unreachable, s.Unreachable ? 'critical' : '')}${tile('Partner links', s.Links)}${tile('Failing', s.Failing, s.Failing ? 'critical' : '')}${tile('Stale', s.Stale, s.Stale ? 'warning' : '')}
+    <div class="tile"><div class="k">Checked</div><div class="v" style="font-size:16px">${ago(R.Generated)}</div><div class="s">${fmt(R.Generated)}</div></div></div>`;
+  h += `<div class="card"><h3>Topology &amp; replication checks</h3><table>${rules.map(r => `<tr><td style="width:90px">${stHtml(r.Sev)}</td><td>${esc(r.Rule)}</td><td>${esc(r.Target)}</td><td class="small muted">${esc(r.Detail)}</td></tr>`).join('')}</table></div>`;
+  h += `<div class="card"><h3>Replication matrix</h3><div class="small muted">Rows = destination DC (inbound), columns = source partner. Worst status across all partitions; hover for detail.</div><div class="scroll"><table class="matrix"><tr><th></th>${dcs.map(d => `<th title="${esc(d.Site)}">${esc(d.Name)}</th>`).join('')}</tr>${dcs.map(r => `<tr><th class="rh">${esc(r.Name)} <span class="small muted">${esc(r.Site)}</span></th>${dcs.map(c => {
+      if (r.Name === c.Name) return `<td style="background:var(--surface-3)"></td>`; const ps = partners.filter(p => p.Dc === r.Name && p.Partner === c.Name); if (!ps.length) return '<td class="muted">·</td>';
+      const st = ps.reduce((a, p) => rank[p.Status] > rank[a] ? p.Status : a, 'OK'), x = STATUS[st];
+      return `<td class="c" data-r="${esc(r.Name)}" data-c="${esc(c.Name)}" style="color:var(--${x[0]})">${x[1]} ${x[2]}</td>`; }).join('')}</tr>`).join('')}</table></div></div>`;
+  h += `<div class="card"><h3>Partner status</h3><div class="filters"><label><input type="checkbox" id="rProb" checked> Problems only</label><input id="rText" placeholder="Filter DC / partition..."></div><div class="scroll"><table id="rTable"></table></div></div>`;
+  h += `<div class="grid2"><div class="card"><h3>Replication failures (Get-ADReplicationFailure)</h3><table><thead><tr><th>Destination</th><th>Source</th><th>Count</th><th>First failure</th><th>Last error</th></tr></thead>${(R.Failures || []).map(f => `<tr><td>${esc(f.Dc)}</td><td>${esc(f.Partner)}</td><td>${f.Count}</td><td class="small">${fmt(f.First)}</td><td class="small">${esc(errText(f.LastError))}</td></tr>`).join('') || '<tr><td colspan="5" class="muted">None</td></tr>'}</table></div>
+    <div class="card"><h3>DC reachability &amp; time</h3><table><thead><tr><th>DC</th><th>Reachable</th><th>Clock skew</th><th>Highest USN</th></tr></thead>${(R.DcState || []).map(d => `<tr><td>${esc(d.Dc)}</td><td>${d.Reachable ? stHtml('Pass') : stHtml('Fail') + '<div class="small">' + esc(d.Error) + '</div>'}</td><td>${d.SkewSec != null ? d.SkewSec + ' s' : '–'}</td><td class="mono">${esc(d.Usn)}</td></tr>`).join('')}</table></div></div>`;
+  const ncs = D.noClientSite || [];
+  h += `<div class="card"><h3>Clients in unmapped subnets (netlogon.log NO_CLIENT_SITE)</h3><div class="small muted">These clients may authenticate against a DC in the wrong site. Suggested subnet assumes /24.</div><table><thead><tr><th>IP</th><th>Computer</th><th>Hits</th><th>Last seen</th><th>Reported by</th><th>Suggested subnet</th></tr></thead>${ncs.slice(0, 200).map(n => `<tr><td class="mono">${esc(n.Ip)}</td><td>${esc(n.Computer)}</td><td>${n.Count}</td><td class="small">${esc(n.Last)}</td><td class="small">${esc((n.Dcs || []).join(', '))}</td><td class="mono">${/^\d+\.\d+\.\d+\.\d+$/.test(n.Ip) ? esc(n.Ip.replace(/\.\d+$/, '.0/24')) : ''}</td></tr>`).join('') || '<tr><td colspan="6" class="muted">None found</td></tr>'}</table></div>`;
+  h += `<div class="card"><h3>Problem partner links over time (failing + stale, last 7 days)</h3><div id="trendChart"></div></div>`;
+  el.innerHTML = h;
+  el.querySelectorAll('td.c').forEach(td => { td.onmousemove = ev => { const ps = partners.filter(p => p.Dc === td.dataset.r && p.Partner === td.dataset.c);
+    showTip(`<b>${esc(td.dataset.c)} → ${esc(td.dataset.r)}</b><br>` + ps.map(p => `${stHtml(p.Status)} ${esc(p.Partition.split(',')[0])}: ${ago(p.LastSuccess)}${p.Result ? ' · ' + esc(errText(p.Result)) : ''}`).join('<br>'), ev); }; td.onmouseleave = hideTip; });
+  const draw = () => { const prob = $('#rProb').checked, t = $('#rText').value.toLowerCase();
+    const rows = partners.filter(p => (!prob || p.Status !== 'OK') && (!t || (p.Dc + ' ' + p.Partner + ' ' + p.Partition).toLowerCase().includes(t))).sort((a, b) => rank[b.Status] - rank[a.Status]);
+    $('#rTable').innerHTML = `<thead><tr><th>Status</th><th>Destination</th><th>Source</th><th>Partition</th><th>Last success</th><th>Age / limit</th><th>Failures</th><th>Last result</th></tr></thead>` +
+      (rows.map(p => `<tr><td>${stHtml(p.Status)}</td><td>${esc(p.Dc)} <span class="small muted">${esc(p.Site)}</span></td><td>${esc(p.Partner)} <span class="small muted">${esc(p.PartnerSite)}</span>${p.Inter ? ' <span class="pill">inter-site</span>' : ''}</td><td class="small">${esc(p.Partition)}</td><td class="small">${fmt(p.LastSuccess)}</td><td class="small">${p.AgeMin ?? '–'} / ${p.LimitMin} min${p.TombstoneRisk ? ' <b style="color:var(--critical)">TOMBSTONE RISK</b>' : ''}</td><td>${p.Fails}</td><td class="small">${esc(errText(p.Result))}</td></tr>`).join('') || `<tr><td colspan="8" class="muted">${prob ? 'No problems – all partner links replicating within limits.' : 'No data'}</td></tr>`); };
+  $('#rProb').onchange = draw; $('#rText').oninput = draw; draw();
+  lineChart($('#trendChart'), (D.trend || []).filter(x => x && x.T).map(x => ({T:x.T, v:(x.Failing || 0) + (x.Stale || 0), f:x.Failing || 0, s:x.Stale || 0, u:x.Unreachable || 0})), 'Problem partner links');
+}
+
+// ---------- collector tab
+function renderHealth(){
+  const w = st.Warnings || [];
+  $('#tab-health').innerHTML = `<div class="card"><h3>Last collection</h3><div class="kv"><div>Status</div><div>${stHtml(stale ? 'Fail' : (w.length ? 'Warn' : 'Pass'))} ${stale ? 'Collector appears stopped' : (w.length ? w.length + ' warning(s)' : 'Healthy')}</div>
+    <div>Last run</div><div>${fmt(st.LastRun)} (${ago(st.LastRun)})</div><div>Mode</div><div>${esc(st.Mode)}</div><div>Tracking DC</div><div>${esc(st.Dc)}</div><div>Collected on / as</div><div>${esc(st.Computer)} / ${esc(st.RunAs)}</div>
+    <div>Duration</div><div>${st.DurationSec} s</div><div>Changes / events last run</div><div>${st.Changes} / ${st.Events}</div><div>Interval</div><div>${st.IntervalMinutes} min</div><div>Version</div><div>${esc(st.Version)}</div>
+    <div>Report data</div><div>${changes.length} changes, ${events.length} audit events, ${fmt(D.meta.From)} – ${fmt(D.meta.To)}</div></div></div>
+    <div class="card"><h3>Warnings from last run</h3>${w.length ? '<ul>' + w.map(x => `<li class="small">${esc(x)}</li>`).join('') + '</ul>' : '<div class="muted">None.</div>'}</div>
+    <div class="card"><h3>How this works</h3><ul class="small">
+      <li><b>What changed</b> – every run queries the tracking DC for objects with uSNChanged above the last high-water mark and diffs them against a stored snapshot (before/after per attribute, including explicit ACEs).</li>
+      <li><b>Where/when</b> – replication metadata gives the originating DC and time for each changed attribute, even without auditing.</li>
+      <li><b>Who</b> – Security events (5136/5137/5139/5141, 47xx) are read from every writable DC and correlated by object GUID/SID within ±15 minutes. Requires the audit policy + SACLs (run <span class="mono">Test-ADAuditReadiness</span>).</li>
+      <li><b>Sites &amp; Services</b> – the Configuration partition is tracked the same way; topology, replication partner metadata, failures, clock skew and netlogon NO_CLIENT_SITE entries are collected each run.</li>
+      <li>Console: <span class="mono">Get-ADChangeHistory -Identity 'Domain Admins' -Days 7</span> · Ad-hoc report: <span class="mono">New-ADChangeReport -From 2026-11-01 -To 2026-11-30 -OutFile .\\Nov.html</span></li></ul></div>`;
+}
+
+showTab(ST.tab || 'overview');
+</script>
+</body>
+</html>

@@ -1,0 +1,74 @@
+{
+  "number": "CHG0010003",
+  "short_description": "Retrospective: 4 unplanned changes on DaveAI-Store, DaveAI-StatusPool, DaveAI-API",
+  "description": "See what is going on here?",
+  "justification": "See what is going on here?",
+  "type": "Normal",
+  "category": "Web farm",
+  "risk": "High",
+  "impact": "Medium",
+  "u_source": "Retrospective",
+  "cmdb_ci": "",
+  "assignment_group": "Web Platform",
+  "requested_by": "CLAUDE\\labadmin",
+  "assigned_to": "CLAUDE\\labadmin",
+  "start_date": "2026-12-11T17:29:59Z",
+  "end_date": "2026-12-11T17:34:10Z",
+  "implementation_plan": "Already made outside change control: lab00-dc DaveAI-Store VirtualDirectories Modified by CLAUDE\\labadmin; lab00-dc DaveAI-StatusPool IdleTimeoutMin Modified by CLAUDE\\labadmin; lab00-dc DaveAI-StatusPool RecycleMin Modified by CLAUDE\\labadmin; lab00-dc DaveAI-API /v1/debug.json Added by CLAUDE\\labadmin",
+  "backout_plan": "",
+  "test_plan": "",
+  "state": "Scheduled",
+  "approval": "approved",
+  "approvals": [
+    {
+      "approver": "CLAUDE\\cab.approver",
+      "state": "approved",
+      "comments": "",
+      "sys_created_on": "2026-12-11T17:35:44Z"
+    }
+  ],
+  "approvals_required": 1,
+  "u_items": [],
+  "u_linked_detections": [
+    "c47dd20e19",
+    "f2cd875ad9",
+    "47b98ba364",
+    "6dc66c06c7"
+  ],
+  "u_results": [],
+  "u_release": null,
+  "work_start": null,
+  "work_end": null,
+  "close_code": null,
+  "close_notes": null,
+  "sys_created_on": "2026-12-11T17:34:10Z",
+  "sys_created_by": "CLAUDE\\labadmin",
+  "sys_updated_on": "2026-12-11T17:35:44Z",
+  "activity": [
+    {
+      "t": "2026-12-11T17:34:10Z",
+      "by": "CLAUDE\\labadmin",
+      "action": "Created",
+      "text": "Normal change raised from Retrospective (retrospective: records a change that was already made without approval)"
+    },
+    {
+      "t": "2026-12-11T17:34:10Z",
+      "by": "system",
+      "action": "Approval requested",
+      "text": "Waiting for 1 approval(s) from CLAUDE\\GG-WebFarm-CAB"
+    },
+    {
+      "t": "2026-12-11T17:35:44Z",
+      "by": "CLAUDE\\cab.approver",
+      "action": "Approved",
+      "text": ""
+    },
+    {
+      "t": "2026-12-11T17:35:44Z",
+      "by": "system",
+      "action": "Scheduled",
+      "text": "Approved. Work may run between 2026-12-11T17:29:59Z and 2026-12-11T17:34:10Z UTC."
+    }
+  ],
+  "u_servicenow_sys_id": null
+}

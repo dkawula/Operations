@@ -1,0 +1,74 @@
+{
+  "number": "CHG0010001",
+  "short_description": "Remediate WF-SEC-02 detailed errors on DaveAI-Intranet",
+  "description": "",
+  "justification": "Detailed errors leak stack traces to remote clients",
+  "type": "Normal",
+  "category": "Web farm",
+  "risk": "Moderate",
+  "impact": "Medium",
+  "u_source": "HealthCheck",
+  "cmdb_ci": "",
+  "assignment_group": "Web Platform",
+  "requested_by": "CLAUDE\\labadmin",
+  "assigned_to": "CLAUDE\\labadmin",
+  "start_date": "2026-12-11T17:20:41Z",
+  "end_date": "2026-12-11T19:20:41Z",
+  "implementation_plan": "",
+  "backout_plan": "Re-apply previous errorMode",
+  "test_plan": "",
+  "state": "Canceled",
+  "approval": "rejected",
+  "approvals": [
+    {
+      "approver": "CLAUDE\\cab.approver",
+      "state": "rejected",
+      "comments": "What are you doing this is NOT Approved.   ",
+      "sys_created_on": "2026-12-11T17:26:54Z"
+    }
+  ],
+  "approvals_required": 1,
+  "u_items": [
+    {
+      "rule": "WF-SEC-02",
+      "server": "lab00-dc",
+      "target": "DaveAI-Intranet",
+      "title": "Detailed errors not sent to remote clients",
+      "before": "httpErrors errorMode=Detailed",
+      "sev": "Medium"
+    }
+  ],
+  "u_linked_detections": [
+    ""
+  ],
+  "u_results": [],
+  "u_release": null,
+  "work_start": null,
+  "work_end": null,
+  "close_code": "Rejected",
+  "close_notes": "What are you doing this is NOT Approved.   ",
+  "sys_created_on": "2026-12-11T17:20:41Z",
+  "sys_created_by": "CLAUDE\\labadmin",
+  "sys_updated_on": "2026-12-11T17:26:54Z",
+  "activity": [
+    {
+      "t": "2026-12-11T17:20:41Z",
+      "by": "CLAUDE\\labadmin",
+      "action": "Created",
+      "text": "Normal change raised from HealthCheck"
+    },
+    {
+      "t": "2026-12-11T17:20:41Z",
+      "by": "system",
+      "action": "Approval requested",
+      "text": "Waiting for 1 approval(s) from CLAUDE\\GG-WebFarm-CAB"
+    },
+    {
+      "t": "2026-12-11T17:26:54Z",
+      "by": "CLAUDE\\cab.approver",
+      "action": "Rejected",
+      "text": "What are you doing this is NOT Approved.   "
+    }
+  ],
+  "u_servicenow_sys_id": null
+}

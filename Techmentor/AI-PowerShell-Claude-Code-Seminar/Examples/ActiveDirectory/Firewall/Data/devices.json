@@ -1,0 +1,274 @@
+[
+  {
+    "Name": "lab00-dc",
+    "Fqdn": "lab00-dc.claude.lab",
+    "OS": "Microsoft Windows Server 2025 Datacenter Azure Edition",
+    "Status": "Online",
+    "Detail": "",
+    "Profiles": [
+      {
+        "Name": "Domain",
+        "Enabled": true,
+        "In": "NotConfigured",
+        "Out": "NotConfigured",
+        "LogBlocked": "True",
+        "SizeKB": 16384
+      },
+      {
+        "Name": "Private",
+        "Enabled": true,
+        "In": "NotConfigured",
+        "Out": "NotConfigured",
+        "LogBlocked": "True",
+        "SizeKB": 16384
+      },
+      {
+        "Name": "Public",
+        "Enabled": true,
+        "In": "NotConfigured",
+        "Out": "NotConfigured",
+        "LogBlocked": "True",
+        "SizeKB": 16384
+      }
+    ],
+    "Active": [
+      "DomainAuthenticated"
+    ],
+    "Rules": {
+      "InAllow": 135,
+      "InBlock": 0,
+      "OutBlock": 0
+    },
+    "IPs": [
+      "10.100.1.10"
+    ],
+    "Checked": "2026-12-11T17:42:04Z",
+    "Source": "Security events 5152/5157"
+  },
+  {
+    "Name": "lab00-jump",
+    "Fqdn": "lab00-jump.claude.lab",
+    "OS": "Microsoft Windows 11 Pro",
+    "Status": "Online",
+    "Detail": "",
+    "Profiles": [
+      {
+        "Name": "Domain",
+        "Enabled": false,
+        "In": "NotConfigured",
+        "Out": "NotConfigured",
+        "LogBlocked": "True",
+        "SizeKB": 16384
+      },
+      {
+        "Name": "Private",
+        "Enabled": false,
+        "In": "NotConfigured",
+        "Out": "NotConfigured",
+        "LogBlocked": "True",
+        "SizeKB": 16384
+      },
+      {
+        "Name": "Public",
+        "Enabled": false,
+        "In": "NotConfigured",
+        "Out": "NotConfigured",
+        "LogBlocked": "True",
+        "SizeKB": 16384
+      }
+    ],
+    "Active": [
+      "DomainAuthenticated"
+    ],
+    "Rules": {
+      "InAllow": 116,
+      "InBlock": 1,
+      "OutBlock": 0
+    },
+    "IPs": [
+      "10.100.1.21"
+    ],
+    "Checked": "2026-12-11T17:42:12Z",
+    "Source": "Security events 5152/5157"
+  },
+  {
+    "Name": "SRV-APP01",
+    "Fqdn": "srv-app01.claude.lab",
+    "OS": null,
+    "Status": "Offline",
+    "Detail": "No DNS record (stale computer account?)",
+    "Profiles": [],
+    "Active": [],
+    "Rules": null,
+    "IPs": [],
+    "Checked": "2026-12-11T17:42:19Z"
+  },
+  {
+    "Name": "SRV-FILE01",
+    "Fqdn": "srv-file01.claude.lab",
+    "OS": null,
+    "Status": "Offline",
+    "Detail": "No DNS record (stale computer account?)",
+    "Profiles": [],
+    "Active": [],
+    "Rules": null,
+    "IPs": [],
+    "Checked": "2026-12-11T17:42:19Z"
+  },
+  {
+    "Name": "SRV-SQL01",
+    "Fqdn": "srv-sql01.claude.lab",
+    "OS": null,
+    "Status": "Offline",
+    "Detail": "No DNS record (stale computer account?)",
+    "Profiles": [],
+    "Active": [],
+    "Rules": null,
+    "IPs": [],
+    "Checked": "2026-12-11T17:42:19Z"
+  },
+  {
+    "Name": "WS-001",
+    "Fqdn": "ws-001.claude.lab",
+    "OS": null,
+    "Status": "Offline",
+    "Detail": "No DNS record (stale computer account?)",
+    "Profiles": [],
+    "Active": [],
+    "Rules": null,
+    "IPs": [],
+    "Checked": "2026-12-11T17:42:19Z"
+  },
+  {
+    "Name": "WS-002",
+    "Fqdn": "ws-002.claude.lab",
+    "OS": null,
+    "Status": "Offline",
+    "Detail": "No DNS record (stale computer account?)",
+    "Profiles": [],
+    "Active": [],
+    "Rules": null,
+    "IPs": [],
+    "Checked": "2026-12-11T17:42:19Z"
+  },
+  {
+    "Name": "WS-003",
+    "Fqdn": "ws-003.claude.lab",
+    "OS": null,
+    "Status": "Offline",
+    "Detail": "No DNS record (stale computer account?)",
+    "Profiles": [],
+    "Active": [],
+    "Rules": null,
+    "IPs": [],
+    "Checked": "2026-12-11T17:42:19Z"
+  },
+  {
+    "Name": "WS-004",
+    "Fqdn": "ws-004.claude.lab",
+    "OS": null,
+    "Status": "Offline",
+    "Detail": "No DNS record (stale computer account?)",
+    "Profiles": [],
+    "Active": [],
+    "Rules": null,
+    "IPs": [],
+    "Checked": "2026-12-11T17:42:19Z"
+  },
+  {
+    "Name": "WS-005",
+    "Fqdn": "ws-005.claude.lab",
+    "OS": null,
+    "Status": "Offline",
+    "Detail": "No DNS record (stale computer account?)",
+    "Profiles": [],
+    "Active": [],
+    "Rules": null,
+    "IPs": [],
+    "Checked": "2026-12-11T17:42:19Z"
+  },
+  {
+    "Name": "WS-006",
+    "Fqdn": "ws-006.claude.lab",
+    "OS": null,
+    "Status": "Offline",
+    "Detail": "No DNS record (stale computer account?)",
+    "Profiles": [],
+    "Active": [],
+    "Rules": null,
+    "IPs": [],
+    "Checked": "2026-12-11T17:42:19Z"
+  },
+  {
+    "Name": "WS-007",
+    "Fqdn": "ws-007.claude.lab",
+    "OS": null,
+    "Status": "Offline",
+    "Detail": "No DNS record (stale computer account?)",
+    "Profiles": [],
+    "Active": [],
+    "Rules": null,
+    "IPs": [],
+    "Checked": "2026-12-11T17:42:19Z"
+  },
+  {
+    "Name": "WS-008",
+    "Fqdn": "ws-008.claude.lab",
+    "OS": null,
+    "Status": "Offline",
+    "Detail": "No DNS record (stale computer account?)",
+    "Profiles": [],
+    "Active": [],
+    "Rules": null,
+    "IPs": [],
+    "Checked": "2026-12-11T17:42:19Z"
+  },
+  {
+    "Name": "WS-009",
+    "Fqdn": "ws-009.claude.lab",
+    "OS": null,
+    "Status": "Offline",
+    "Detail": "No DNS record (stale computer account?)",
+    "Profiles": [],
+    "Active": [],
+    "Rules": null,
+    "IPs": [],
+    "Checked": "2026-12-11T17:42:19Z"
+  },
+  {
+    "Name": "WS-010",
+    "Fqdn": "ws-010.claude.lab",
+    "OS": null,
+    "Status": "Offline",
+    "Detail": "No DNS record (stale computer account?)",
+    "Profiles": [],
+    "Active": [],
+    "Rules": null,
+    "IPs": [],
+    "Checked": "2026-12-11T17:42:19Z"
+  },
+  {
+    "Name": "WS-011",
+    "Fqdn": "ws-011.claude.lab",
+    "OS": null,
+    "Status": "Offline",
+    "Detail": "No DNS record (stale computer account?)",
+    "Profiles": [],
+    "Active": [],
+    "Rules": null,
+    "IPs": [],
+    "Checked": "2026-12-11T17:42:19Z"
+  },
+  {
+    "Name": "WS-012",
+    "Fqdn": "ws-012.claude.lab",
+    "OS": null,
+    "Status": "Offline",
+    "Detail": "No DNS record (stale computer account?)",
+    "Profiles": [],
+    "Active": [],
+    "Rules": null,
+    "IPs": [],
+    "Checked": "2026-12-11T17:42:19Z"
+  }
+]
