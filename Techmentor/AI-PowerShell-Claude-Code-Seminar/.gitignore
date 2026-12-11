@@ -32,3 +32,10 @@ Thumbs.db
 node_modules/
 cases/
 evidence/
+
+# Runtime state / lab snapshots - never commit
+Examples/**/Data/
+**/Config/entra.json
+*.pfx
+.env
+
