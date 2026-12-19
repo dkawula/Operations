@@ -12,7 +12,7 @@
   "author": "Dave Kawula",
   "license": "MIT",
   "devDependencies": {
-    "electron": "^31.0.0",
+    "electron": "^42.11.16",
     "electron-builder": "^24.13.3"
   },
   "build": {
